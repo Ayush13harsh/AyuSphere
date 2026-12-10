@@ -1,92 +1,88 @@
-from pydantic import BaseModel, EmailStr, Field, field_validator
-from typing import Optional
-from datetime import datetime, timezone
 import re
+from typing import Annotated
+from uuid import UUID
+from pydantic import BaseModel, EmailStr, Field, StringConstraints, field_validator
 
 
-def _validate_password_strength(password: str) -> str:
-    if len(password) < 8:
-        raise ValueError("Password must be at least 8 characters long")
-    if not re.search(r"[A-Z]", password):
-        raise ValueError("Password must contain at least one uppercase letter")
-    if not re.search(r"[a-z]", password):
-        raise ValueError("Password must contain at least one lowercase letter")
-    if not re.search(r"\d", password):
-        raise ValueError("Password must contain at least one digit")
+def validate_password(password):
+    if not all(re.search(pattern, password) for pattern in (r"[A-Z]", r"[a-z]", r"[0-9]")):
+        raise ValueError("Use an uppercase letter, a lowercase letter and a number")
     return password
+
+
+Code = Annotated[str, Field(pattern=r"^[0-9]{6}$")]
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+Password = Annotated[str, Field(min_length=8, max_length=256)]
 
 
 class UserCreate(BaseModel):
     email: EmailStr
-    password: str = Field(..., min_length=8)
+    password: Password
 
     @field_validator("password")
     @classmethod
-    def password_strength(cls, v):
-        return _validate_password_strength(v)
+    def password_strength(cls, value):
+        return validate_password(value)
 
-class VerifySignupRequest(BaseModel):
-    email: EmailStr
-    otp: str
-    password: str = Field(..., min_length=8)
 
-    @field_validator("password")
-    @classmethod
-    def password_strength(cls, v):
-        return _validate_password_strength(v)
+class VerifySignupRequest(UserCreate):
+    otp: Code
+
 
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
 
-class ResetPasswordRequest(BaseModel):
-    email: EmailStr
-    otp: str
-    new_password: str = Field(..., min_length=8)
+
+class ResetPasswordRequest(ForgotPasswordRequest):
+    otp: Code
+    new_password: Password
 
     @field_validator("new_password")
     @classmethod
-    def password_strength(cls, v):
-        return _validate_password_strength(v)
+    def password_strength(cls, value):
+        return validate_password(value)
+
 
 class UserResponse(BaseModel):
     id: str = Field(alias="_id")
     email: str
 
-    class Config:
-        populate_by_name = True
 
 class Token(BaseModel):
     access_token: str
     refresh_token: str
     token_type: str
 
+
+def contact_number(value):
+    # The original app saved Indian contacts as ten local digits.
+    if re.fullmatch(r"[0-9]{10}", value):
+        return "+91" + value
+    if re.fullmatch(r"\+[1-9][0-9]{7,14}", value):
+        return value
+    raise ValueError("Use ten digits for India or an international number with a country code")
+
+
 class ContactCreate(BaseModel):
-    name: str
-    phone: str = Field(..., pattern=r"^\d{10}$")
-    relationship: str = "other"
+    name: Name
+    phone: str = Field(min_length=8, max_length=24)
+    relationship: str = Field(default="other", max_length=80)
 
-class ContactResponse(BaseModel):
-    id: str = Field(alias="_id")
-    name: str
-    phone: str
-    relationship: str
+    @field_validator("phone")
+    @classmethod
+    def phone_number(cls, value):
+        return contact_number(value.strip())
 
-    class Config:
-        populate_by_name = True
 
 class ProfileUpdate(BaseModel):
-    name: Optional[str] = None
-    blood_type: Optional[str] = None
-    allergies: Optional[str] = None
-    medications: Optional[str] = None
-    medical_conditions: Optional[str] = None
+    name: str | None = Field(default=None, max_length=100)
+    blood_type: str | None = Field(default=None, max_length=30)
+    allergies: str | None = Field(default=None, max_length=2000)
+    medications: str | None = Field(default=None, max_length=2000)
+    medical_conditions: str | None = Field(default=None, max_length=2000)
 
-class IncidentLog(BaseModel):
-    user_id: str
-    lat: float
-    lng: float
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class SOSRequest(BaseModel):
-    lat: float = Field(..., ge=-90, le=90)
-    lng: float = Field(..., ge=-180, le=180)
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+    request_id: UUID | None = None

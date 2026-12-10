@@ -1,0 +1,130 @@
+import { NextResponse } from 'next/server';
+
+export const dynamic = 'force-dynamic';
+const noStore = { 'Cache-Control': 'private, no-store' };
+const respond = (data, status = 200) => NextResponse.json(data, { status, headers: noStore });
+const cookieNames = { access: 'ayu_access', refresh: 'ayu_refresh' };
+const publicPosts = ['auth/login', 'auth/signup', 'auth/verify-signup', 'auth/forgot-password', 'auth/reset-password'];
+const methods = {
+    'auth/me': ['GET'], 'auth/account': ['DELETE'], 'profile': ['GET', 'PUT'],
+    'contacts': ['GET', 'POST'], 'hospitals': ['GET'], 'sos/trigger': ['POST'],
+    'sos/incidents': ['GET'], 'symptoms/check': ['POST'], 'symptoms/risk-assess': ['POST'], 'chatbot/message': ['POST'],
+};
+const protectedOperations = new Set(['symptoms/check','symptoms/risk-assess','chatbot/message','sos/trigger']);
+const bodyLimit = 32000;
+async function readPayload(request) {
+    if (Number(request.headers.get('content-length')) > bodyLimit) return null;
+    const reader = request.body?.getReader();
+    if (!reader) return '';
+    const decoder = new TextDecoder();
+    let length = 0;
+    let content = '';
+    try {
+        for (;;) {
+            const { done, value } = await reader.read();
+            if (done) return content + decoder.decode();
+            length += value.byteLength;
+            if (length > bodyLimit) { await reader.cancel(); return null; }
+            content += decoder.decode(value, { stream: true });
+        }
+    } finally { reader.releaseLock(); }
+}
+function setSession(response, tokens, secure) {
+    const options = { path: '/api/service', httpOnly: true, secure, sameSite: 'strict' };
+    response.cookies.set(cookieNames.access, tokens?.access_token || '', { ...options, maxAge: tokens ? 7 * 86400 : 0 });
+    response.cookies.set(cookieNames.refresh, tokens?.refresh_token || '', { ...options, maxAge: tokens ? 7 * 86400 : 0 });
+    return response;
+}
+async function handle(request, context) {
+    const { route } = await context.params;
+    const path = route.join('/');
+    const method = request.method;
+    // Next may normalize a loopback URL or use an internal origin behind the TLS proxy.
+    // Browsers control Host and Origin; never take either from the JSON payload.
+    const host = (request.headers.get('host') || '').toLowerCase();
+    const local = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(host);
+    const secure = !local || request.nextUrl.protocol === 'https:';
+    if (method !== 'GET') {
+        const scheme = secure ? 'https:' : 'http:';
+        if (!host || request.headers.get('origin') !== scheme + '//' + host) {
+            return respond({ detail: 'This request must come from this site.' }, 403);
+        }
+    }
+    const access = request.cookies.get(cookieNames.access)?.value;
+    const refresh = request.cookies.get(cookieNames.refresh)?.value;
+    if (path === 'session' && method === 'GET') return respond({ signedIn: Boolean(access || refresh) });
+    if (path === 'logout' && method === 'POST') return setSession(respond({ signedIn: false }), null, secure);
+    const isPublic = method === 'POST' && publicPosts.includes(path);
+    const isContact = /^contacts\/[a-f\d]{24}$/i.test(path) && ['DELETE','PUT'].includes(method);
+    if (!isPublic && !isContact && !methods[path]?.includes(method)) return respond({ detail: 'Unavailable operation.' }, 404);
+    if (!isPublic && !access && !refresh) return respond({ detail: 'Please sign in.' }, 401);
+    let base = (process.env.AYUSPHERE_API_URL || process.env.NEXT_PUBLIC_API_URL || 'https://ayusphere-backend.onrender.com/api/v1').trim().replace(/\\n/g,'').replace(/\/+$/, '');
+    let url;
+    try {
+        url = new URL(base);
+        const local = ['localhost','127.0.0.1','[::1]'].includes(url.hostname);
+        if (url.protocol !== 'https:' && !(local && url.protocol === 'http:')) throw new Error();
+        if (url.username || url.password || url.search || url.hash) throw new Error();
+        if (url.pathname === '/') base += '/api/v1';
+    } catch { return respond({ detail: 'API host configuration needs attention.' }, 503); }
+    // Check before forwarding sensitive text or sending a contact alert during a mixed-version rollout.
+    if (protectedOperations.has(path)) {
+        try {
+            const health = await fetch(new URL('/health', base), {
+                cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000),
+            });
+            if (!health.ok || (await health.json()).care_tools !== 'private-v1') throw new Error();
+        } catch {
+            return respond({detail:'This service is updating. Your request was not submitted. For urgent help, use the emergency dialer.'}, 503);
+        }
+    }
+    const upstreamPath = ['profile','contacts'].includes(path) ? path + '/' : path;
+    let body;
+    if (method !== 'GET' && method !== 'DELETE') {
+        try { body = await readPayload(request); }
+        catch { return respond({detail: 'Unable to read the request.'}, 400); }
+        if (body === null) return respond({ detail: 'Request is too large.' }, 413);
+    }
+    const call = (name, verb, token, payload, search = '') => {
+        const headers = {};
+        if (payload !== undefined) headers['Content-Type'] = request.headers.get('content-type') || 'application/json';
+        if (token) headers.Authorization = 'Bearer ' + token;
+        return fetch(base + '/' + name + search, { method: verb, body: payload, headers, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(45000) });
+    };
+    try {
+        let updated = null;
+        let result = (isPublic || access) ? await call(upstreamPath, method, isPublic ? null : access, body, request.nextUrl.search) : null;
+        if (!isPublic && refresh && (!result || result.status === 401)) {
+            const renewal = await call('auth/refresh', 'POST', refresh);
+            if (!renewal.ok) {
+                if (renewal.status === 401 || renewal.status === 403) return setSession(respond({ detail: 'Session expired. Please sign in.' }, 401), null, secure);
+                return respond({ detail: 'Sign-in service unavailable. Please try again.' }, 503);
+            }
+            updated = await renewal.json();
+            if (!updated.access_token || !updated.refresh_token) return respond({ detail: 'Sign-in service unavailable.' }, 502);
+            result = await call(upstreamPath, method, updated.access_token, body, request.nextUrl.search);
+        }
+        if (!result) return respond({ detail: 'Please sign in.' }, 401);
+        let response;
+        const text = await result.text();
+        if (result.status === 204) response = new NextResponse(null, { status: 204, headers: noStore });
+        else {
+            let data;
+            try { data = JSON.parse(text); }
+            catch { return respond({ detail: 'The service is unavailable. Please try again.' }, 502); }
+            if (result.ok && ['auth/login','auth/verify-signup'].includes(path)) {
+                if (!data.access_token || !data.refresh_token) return respond({ detail: 'The sign-in response was incomplete.' }, 502);
+                return setSession(respond({ signedIn: true }), data, secure);
+            }
+            response = respond(data, result.status);
+        }
+        if ((!isPublic && result.status === 401) || (path === 'auth/account' && result.ok)) {
+            return setSession(response, null, secure);
+        }
+        if (updated) setSession(response, updated, secure);
+        return response;
+    } catch {
+        return respond({ detail: 'The service did not confirm the request. Check your connection. For an alert, check your alert history before sending again.' }, 503);
+    }
+}
+export { handle as GET, handle as POST, handle as PUT, handle as DELETE };

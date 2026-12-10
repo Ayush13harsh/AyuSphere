@@ -1,5 +1,5 @@
-from fastapi import APIRouter, Query, Depends, Request
-from app.services.maps_service import maps_service
+from fastapi import APIRouter, Query, Depends, HTTPException, Request
+from app.services.maps_service import DirectoryUnavailable, maps_service
 from app.api.auth import get_current_user
 from app.core.limiter import limiter
 
@@ -9,11 +9,13 @@ router = APIRouter()
 @limiter.limit("10/minute")
 async def get_hospitals(
     request: Request,
-    lat: float = Query(...),
-    lng: float = Query(...),
-    specialty: str = Query(None),
+    lat: float = Query(..., ge=-90, le=90),
+    lng: float = Query(..., ge=-180, le=180),
+    specialty: str = Query(None, max_length=80),
     current_user: dict = Depends(get_current_user)
 ):
-    hospitals = await maps_service.get_nearby_hospitals(lat, lng, specialty=specialty)
-    return hospitals
+    try:
+        return await maps_service.get_nearby_hospitals(lat, lng, specialty=specialty)
+    except DirectoryUnavailable as exc:
+        raise HTTPException(status_code=503, detail="The hospital directory is unavailable. Try again or use your maps app.") from exc
 

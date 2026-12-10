@@ -1,192 +1,59 @@
-# 🌐 AyuSphere — Emergency Healthcare Platform
+# AyuSphere
 
-<div align="center">
+AyuSphere helps people keep a medical profile, find listed healthcare facilities and contact people they trust. The website runs in a browser. The Android client includes the website and an offline phone and contacts panel.
 
-**Real-time emergency health response system with diagnostics, ambulance tracking, and instant SOS alerts.**
+[Website](https://ayu-sphere-jade.vercel.app/) · [Privacy](https://ayu-sphere-jade.vercel.app/privacy) · [Delete an account](https://ayu-sphere-jade.vercel.app/delete-account)
 
-[![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.104-009688?logo=fastapi)](https://fastapi.tiangolo.com/)
-[![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?logo=mongodb)](https://www.mongodb.com/)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+## How an alert works
 
-</div>
+Opening the emergency dialer hands a number to the device’s phone app. The person holding the phone places the call. In India, the national emergency number is [112](https://112.gov.in/). Elsewhere use the local emergency number. Calls depend on the device and telephone network.
 
----
+Sending a contact alert is a separate, deliberate action. The website needs network access and a reported location. Its API records the request and submits SMS messages to saved contacts through the configured provider. Provider acceptance does not establish delivery, acknowledgement, or that anyone has sent an ambulance. The app has no connection to a staffed emergency dispatch center. Facility listings come from third-party directories and do not establish opening hours, bed availability or specialist availability. The tracker can open an operator-supplied link. Its separate practice route uses fictional positions. Alert analytics use recent account records. The symptom checker, measurement review and health chat provide informational guidance. Local chat works without a model key. Optional adult, per-message Google topic matching requires explicitly setting `GEMINI_NAVIGATION_ENABLED=true` and configuring `GEMINI_API_KEY` and `GEMINI_MODEL` on the backend.
 
-## ✨ Features
+## Run the web app
 
-| Feature | Description |
-|---|---|
-| 🚨 **SOS Emergency Alert** | One-tap SOS with 5-second countdown, GPS location tracking, and emergency contact notifications |
-| 🚑 **Ambulance Tracking** | Real-time animated map with ambulance movement, route visualization, ETA countdown, and driver info |
-| 🩺 **Dr. AyuSphere (Chatbot)** | Intelligent medical assistant with specialist recommendations |
-| 🔍 **Symptom Checker** | Symptom analysis engine with condition matching and specialist routing |
-| 📊 **Risk Assessment** | BMI-based health risk calculator with lifestyle factor analysis |
-| 🪪 **Digital Medical ID** | 3D flip-card emergency health passport with blood type, allergies, and emergency contacts |
-| 🏥 **Hospital Finder** | OpenStreetMap-powered nearby hospital search with call and route actions |
-| 📍 **Share Location** | Native Web Share / WhatsApp integration for instant location sharing |
-| 🌙 **Dark Mode** | System-wide dark theme with localStorage persistence |
-| 📈 **Analytics Dashboard** | Health trends visualization with Chart.js |
-| 🔔 **Notification System** | Animated emergency notification banners |
+Use Python 3.11, Node.js 22 and a reachable MongoDB server. Use an isolated database for development. Install backend dependencies in a virtual environment and start the service from the backend directory.
 
----
-
-## 🛠️ Tech Stack
-
-**Frontend:** Next.js 16, React 19, Leaflet Maps, Chart.js, CSS  
-**Backend:** FastAPI, Python 3.11, Pydantic v2  
-**Database:** MongoDB (Motor async driver)  
-**AI:** Google Gemini REST API (2.5 Flash with automatic model cascading)  
-**Auth:** JWT (access + refresh tokens), bcrypt, OTP via email  
-**Maps:** OpenStreetMap Overpass API, Nominatim Geocoding  
-**SMS:** Twilio  
-**Email:** Brevo (Sendinblue) Transactional API
-
----
-
-## 📁 Project Structure
-
-```
-AyuSphere/
-├── frontend/                  # Next.js Frontend
-│   ├── app/
-│   │   ├── components/        # Reusable UI components
-│   │   │   ├── AppLayout.js
-│   │   │   ├── AmbulanceTracker.js
-│   │   │   ├── LeafletMap.js
-│   │   │   └── NotificationBanner.js
-│   │   ├── contexts/
-│   │   │   └── AuthContext.js
-│   │   ├── lib/
-│   │   │   └── api.js
-│   │   ├── chatbot/page.js
-│   │   ├── dashboard/page.js
-│   │   ├── hospitals/page.js
-│   │   ├── contacts/page.js
-│   │   ├── profile/page.js
-│   │   ├── risk-assessment/page.js
-│   │   ├── analytics/page.js
-│   │   ├── medical-id/page.js
-│   │   ├── symptom-checker/page.js
-│   │   ├── globals.css
-│   │   ├── layout.js
-│   │   └── page.js
-│   ├── public/
-│   │   └── logo.svg
-│   ├── package.json
-│   └── next.config.mjs
-│
-├── backend/                   # FastAPI Backend
-│   ├── app/
-│   │   ├── api/
-│   │   │   ├── auth.py
-│   │   │   ├── chatbot.py
-│   │   │   ├── contacts.py
-│   │   │   ├── hospitals.py
-│   │   │   ├── profile.py
-│   │   │   ├── sos.py
-│   │   │   └── symptoms.py
-│   │   ├── core/
-│   │   │   ├── config.py
-│   │   │   ├── limiter.py
-│   │   │   └── security.py
-│   │   ├── db/
-│   │   │   └── mongodb.py
-│   │   ├── models/
-│   │   │   └── models.py
-│   │   ├── services/
-│   │   │   ├── email_service.py
-│   │   │   ├── maps_service.py
-│   │   │   └── sms_service.py
-│   │   └── main.py
-│   ├── requirements.txt
-│   ├── .env.example
-│   └── .env
-│
-├── .gitignore
-└── README.md
-```
-
----
-
-## 🚀 Quick Start
-
-### Prerequisites
-
-- **Node.js** 18+
-- **Python** 3.10+
-- **MongoDB** (optional — uses in-memory store if unavailable)
-
-### 1. Clone & Setup Backend
-
-```bash
-git clone https://github.com/Ayush13harsh/AyuSphere.git
-cd AyuSphere/backend
-
-python3 -m venv venv
-source venv/bin/activate    # macOS/Linux
-pip install -r requirements.txt
-
+```sh
+cd backend
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 cp .env.example .env
-# Edit .env with your keys
-
-uvicorn app.main:app --reload --port 8000
+# Set MONGODB_URL, DB_NAME and a securely generated SECRET_KEY in .env.
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-### 2. Setup Frontend
+In another terminal, start the Next.js server. Its same-origin API handles session cookies and forwards requests to FastAPI.
 
-```bash
-cd ../frontend
-npm install
-npm run dev
+```sh
+cd frontend
+npm ci
+AYUSPHERE_API_URL=http://127.0.0.1:8000/api/v1 npm run dev
 ```
 
-Open `http://localhost:3000`
+Open `http://localhost:3000`. Sign-up and password reset need a configured email sender. Real text messages need a configured SMS sender. Run isolated tests when those integrations are unavailable. Never use patient information or emergency numbers to test delivery.
 
----
+## Deployment and verification
 
-## 🌍 Deployment
+| Component | Configuration |
+| --- | --- |
+| Web | Existing Vercel Next.js project, root `frontend`. Set server-side `AYUSPHERE_API_URL` to the HTTPS API base ending in `/api/v1`. The existing `NEXT_PUBLIC_API_URL` name is also supported. Use a server-capable deployment for session handling. |
+| API | Existing Render web service, root `backend`. Install `requirements.txt`. Start with `python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Configure `/health` as the health check. |
+| Storage and access | Configure a durable `MONGODB_URL`, existing `DB_NAME`, a stable `SECRET_KEY` of at least 32 bytes, and `ENVIRONMENT=production`. Keep established account data, backup access and signing secret across releases. Store credentials in the provider’s secret settings. |
+| Integrations | Brevo requires `BREVO_API_KEY` and a verified `SMTP_FROM_EMAIL`. Twilio requires `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, and permission to send to the recipient’s country. Directory searches can use OpenStreetMap or configured Google Places. |
+| Android | Source and Gradle wrapper in `android/`. See the Android build instructions there. The native phone panel can work without mobile data. The web account and internet services require connectivity. |
 
-### Frontend → Vercel
+The backend uses distinct readiness and request outcomes. Check database readiness after deployment. Verify email with a designated tester’s own address, and use a consenting non-emergency recipient to confirm delivery and the sender identity before advertising alerts. Confirm both an initial request and a repeat attempt after a delayed response. For a service requiring continuous availability, verify the actual hosting plan, uptime monitoring, capacity and backups. [Render’s free service can sleep when idle](https://render.com/docs/free).
 
-1. Push code to GitHub
-2. Import repo on [vercel.com](https://vercel.com)
-3. Root Directory: `frontend`
-4. Add env: `NEXT_PUBLIC_API_URL` = your backend URL
+CI builds the web client and tests the API against disposable fixtures. The database smoke test creates a unique local database, authenticates a synthetic account, saves a profile, restarts the API and verifies the saved profile. To run it with a local disposable MongoDB instance:
 
-### Backend → Render
+```sh
+backend/.venv/bin/python scripts/db_smoke.py
+```
 
-1. Create Web Service on [render.com](https://render.com)
-2. Root Directory: `backend`
-3. Build: `pip install -r requirements.txt`
-4. Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-5. Add environment variables from `.env.example`
+It uses loopback, port 27017 by default, and never uses an external database URL. Set `AYUSPHERE_TEST_MONGO_PORT` to use another local port.
 
----
+## Publishing on Google Play
 
-## 🔑 Environment Variables
-
-| Variable | Required | Description |
-|---|---|---|
-| `SECRET_KEY` | Yes | JWT signing secret |
-| `MONGODB_URL` | No | MongoDB URI |
-| `GEMINI_API_KEY` | Yes | Google Gemini API key ([Get free key](https://aistudio.google.com/app/apikey)) |
-| `BREVO_API_KEY` | No | Brevo (Sendinblue) transactional email API key |
-| `SMTP_FROM_EMAIL` | No | Sender email address for OTP emails |
-| `TWILIO_ACCOUNT_SID` | No | Twilio account SID |
-| `TWILIO_AUTH_TOKEN` | No | Twilio auth token |
-| `TWILIO_PHONE_NUMBER` | No | Twilio sender number |
-| `GOOGLE_MAPS_API_KEY` | No | Google Maps key (falls back to OpenStreetMap) |
-| `CORS_ORIGINS` | No | Additional allowed origins (comma-separated) |
-
----
-
-## 📄 License
-
-MIT License
-
----
-
-<div align="center">
-Built by <strong>Ayush</strong>
-</div>
+The Android release bundle is an upload artifact. The verified Play Console owner must sign it with the app’s upload key and complete the listing, app access for reviewers, country availability, privacy, Data safety and Health apps declarations before submission. Use the public privacy and account-deletion pages above. Review [Google Play’s health app requirements](https://support.google.com/googleplay/android-developer/answer/14738291) and [developer account type requirements](https://support.google.com/googleplay/android-developer/answer/13634885). Store approval and submission are separate from a successful local build or a working website.

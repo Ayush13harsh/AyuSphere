@@ -2,22 +2,25 @@
 import { useState, useEffect } from 'react';
 import AppLayout from '../components/AppLayout';
 import { fetchAPI } from '../lib/api';
-import { useRouter } from 'next/navigation';
+
 
 export default function Profile() {
     const [profile, setProfile] = useState({ name: '', blood_type: '', allergies: '', medications: '', medical_conditions: '' });
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
     const [isDeleting, setIsDeleting] = useState(false);
-    const router = useRouter();
+    const [ready, setReady] = useState(false);
+    const [saving, setSaving] = useState(false);
 
     useEffect(() => {
         const loadProfile = async () => {
             try {
                 const data = await fetchAPI('/profile/');
                 setProfile(data);
+                setReady(true);
             } catch (err) {
-                // Profile not found is OK for new users
+                if (err.status === 404) setReady(true);
+                else setError(err.message);
             }
         };
         loadProfile();
@@ -25,18 +28,21 @@ export default function Profile() {
 
     const handleSave = async (e) => {
         e.preventDefault();
+        if (!ready || saving) return;
+        setSaving(true);
         setError('');
         setSuccess('');
         try {
+            const { name, blood_type, allergies, medications, medical_conditions } = profile;
             const data = await fetchAPI('/profile/', {
                 method: 'PUT',
-                body: JSON.stringify(profile)
+                body: JSON.stringify({ name, blood_type, allergies, medications, medical_conditions })
             });
             setProfile(data);
             setSuccess('Profile saved!');
         } catch (err) {
             setError(err.message);
-        }
+        } finally { setSaving(false); }
     };
 
     const handleDeleteAccount = async () => {
@@ -54,9 +60,7 @@ export default function Profile() {
                 method: 'DELETE'
             });
 
-            // Clear local storage tokens and force a hard redirect to clear all React state
-            localStorage.removeItem('access_token');
-            localStorage.removeItem('refresh_token');
+            // The API has cleared the session cookies. Drop in-memory private data.
             window.location.href = '/?mode=signup';
         } catch (err) {
             setError(err.message || "Failed to delete account");
@@ -72,26 +76,26 @@ export default function Profile() {
             <div className="card">
                 <form onSubmit={handleSave}>
                     <div className="form-group">
-                        <label>Full Name</label>
-                        <input className="form-control" value={profile.name || ''} onChange={e => setProfile({ ...profile, name: e.target.value })} />
+                        <label htmlFor="profile-name">Full Name</label>
+                        <input id="profile-name" className="form-control" value={profile.name || ''} onChange={e => setProfile({ ...profile, name: e.target.value })} />
                     </div>
                     <div className="form-group">
-                        <label>Blood Type</label>
-                        <input className="form-control" value={profile.blood_type || ''} onChange={e => setProfile({ ...profile, blood_type: e.target.value })} placeholder="A+, B-, O+..." />
+                        <label htmlFor="profile-blood">Blood Type</label>
+                        <input id="profile-blood" className="form-control" value={profile.blood_type || ''} onChange={e => setProfile({ ...profile, blood_type: e.target.value })} placeholder="A+, B-, O+..." />
                     </div>
                     <div className="form-group">
-                        <label>Allergies</label>
-                        <input className="form-control" value={profile.allergies || ''} onChange={e => setProfile({ ...profile, allergies: e.target.value })} />
+                        <label htmlFor="profile-allergies">Allergies</label>
+                        <input id="profile-allergies" className="form-control" value={profile.allergies || ''} onChange={e => setProfile({ ...profile, allergies: e.target.value })} />
                     </div>
                     <div className="form-group">
-                        <label>Medications</label>
-                        <input className="form-control" value={profile.medications || ''} onChange={e => setProfile({ ...profile, medications: e.target.value })} />
+                        <label htmlFor="profile-medications">Medications</label>
+                        <input id="profile-medications" className="form-control" value={profile.medications || ''} onChange={e => setProfile({ ...profile, medications: e.target.value })} />
                     </div>
                     <div className="form-group">
-                        <label>Medical Conditions</label>
-                        <input className="form-control" value={profile.medical_conditions || ''} onChange={e => setProfile({ ...profile, medical_conditions: e.target.value })} />
+                        <label htmlFor="profile-conditions">Medical Conditions</label>
+                        <input id="profile-conditions" className="form-control" value={profile.medical_conditions || ''} onChange={e => setProfile({ ...profile, medical_conditions: e.target.value })} />
                     </div>
-                    <button type="submit" className="btn btn-primary">Save Profile</button>
+                    <button type="submit" disabled={!ready || saving} className="btn btn-primary">Save Profile</button>
                 </form>
             </div>
 

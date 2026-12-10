@@ -1,30 +1,34 @@
-'use client';
-import { useState, useEffect, Suspense } from 'react';
-import { useAuth } from './contexts/AuthContext';
-import { useSearchParams } from 'next/navigation';
-import { API_URL, fetchWithRetry, getNetworkErrorMessage, warmUpBackend } from './lib/api';
+"use client";
+import { useState, useEffect, Suspense } from "react";
+import { useAuth } from "./contexts/AuthContext";
+import Link from "next/link";
+import { Brand, Icon } from "./components/CareIcon";
+import HeartPlate from "./components/HeartPlate";
+import { useSearchParams } from "next/navigation";
+import { API_URL, fetchWithRetry, getNetworkErrorMessage } from "./lib/api";
 
 function HomeContent() {
   const searchParams = useSearchParams();
-  const initialMode = searchParams.get('mode') === 'signup' ? 'signup' : 'login';
+  const initialMode =
+    searchParams.get("mode") === "signup" ? "signup" : "login";
+  const [destination, setDestination] = useState("/dashboard");
   const [authMode, setAuthMode] = useState(initialMode); // login | signup | forgot
   const [isOtpSent, setIsOtpSent] = useState(false);
 
   useEffect(() => {
-    if (searchParams.get('mode') === 'signup') {
-      setAuthMode('signup');
+    if (searchParams.get("mode") === "signup") {
+      setAuthMode("signup");
+      document.getElementById("access")?.scrollIntoView();
     }
-    // Start waking the backend immediately on login screen load
-    warmUpBackend();
   }, [searchParams]);
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [otp, setOtp] = useState('');
-  const [newPassword, setNewPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [otp, setOtp] = useState("");
+  const [newPassword, setNewPassword] = useState("");
 
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
 
@@ -33,107 +37,114 @@ function HomeContent() {
     try {
       return JSON.parse(text);
     } catch {
-      throw new Error(text || 'Unexpected server response');
+      throw new Error(
+        "The service could not confirm this request. Please try again.",
+      );
     }
   };
 
   const resetState = (mode) => {
     setAuthMode(mode);
     setIsOtpSent(false);
-    setError('');
-    setSuccess('');
-    setOtp('');
-    if (mode === 'login') {
-      setPassword('');
-      setNewPassword('');
-    } else if (mode === 'forgot') {
-      setPassword('');
+    setError("");
+    setSuccess("");
+    setOtp("");
+    if (mode === "login") {
+      setPassword("");
+      setNewPassword("");
+    } else if (mode === "forgot") {
+      setPassword("");
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
 
     try {
-      if (authMode === 'login') {
+      if (authMode === "login") {
         const formData = new URLSearchParams();
-        formData.append('username', email);
-        formData.append('password', password);
+        formData.append("username", email);
+        formData.append("password", password);
 
         const res = await fetchWithRetry(`${API_URL}/auth/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: formData
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: formData,
         });
 
         const data = await parseResponse(res);
-        if (!res.ok) throw new Error(data.detail || 'Login failed');
+        if (!res.ok) throw new Error(data.detail || "Login failed");
 
-        login(data.access_token, data.refresh_token);
-
-      } else if (authMode === 'signup') {
+        login(destination);
+      } else if (authMode === "signup") {
         if (!isOtpSent) {
           const res = await fetchWithRetry(`${API_URL}/auth/signup`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password })
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password }),
           });
           const data = await parseResponse(res);
           if (!res.ok) {
-            if (Array.isArray(data.detail)) throw new Error(data.detail[0]?.msg || 'Signup failed');
-            throw new Error(data.detail || 'Signup failed');
+            if (Array.isArray(data.detail))
+              throw new Error(data.detail[0]?.msg || "Signup failed");
+            throw new Error(data.detail || "Signup failed");
           }
 
           setIsOtpSent(true);
-          setSuccess('OTP sent to your email! (Check spam folder too)');
+          setSuccess("OTP sent to your email! (Check spam folder too)");
         } else {
           const res = await fetchWithRetry(`${API_URL}/auth/verify-signup`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password, otp })
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password, otp }),
           });
           const data = await parseResponse(res);
           if (!res.ok) {
-            if (Array.isArray(data.detail)) throw new Error(data.detail[0]?.msg || 'Verification failed');
-            throw new Error(data.detail || 'Verification failed');
+            if (Array.isArray(data.detail))
+              throw new Error(data.detail[0]?.msg || "Verification failed");
+            throw new Error(data.detail || "Verification failed");
           }
 
-          setSuccess('Account created and verified!');
-          login(data.access_token, data.refresh_token);
+          setSuccess("Account created and verified!");
+          login(destination);
         }
-      } else if (authMode === 'forgot') {
+      } else if (authMode === "forgot") {
         if (!isOtpSent) {
           const res = await fetchWithRetry(`${API_URL}/auth/forgot-password`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email })
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email }),
           });
           const data = await parseResponse(res);
-          if (!res.ok) throw new Error(data.detail || 'Failed to send reset email');
+          if (!res.ok)
+            throw new Error(data.detail || "Failed to send reset email");
 
           setIsOtpSent(true);
-          setSuccess('If the account exists, an OTP has been sent to your email.');
+          setSuccess(
+            "If the account exists, an OTP has been sent to your email.",
+          );
         } else {
           const res = await fetchWithRetry(`${API_URL}/auth/reset-password`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, otp, new_password: newPassword })
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, otp, new_password: newPassword }),
           });
           const data = await parseResponse(res);
           if (!res.ok) {
-            if (Array.isArray(data.detail)) throw new Error(data.detail[0]?.msg || 'Password reset failed');
-            throw new Error(data.detail || 'Password reset failed');
+            if (Array.isArray(data.detail))
+              throw new Error(data.detail[0]?.msg || "Password reset failed");
+            throw new Error(data.detail || "Password reset failed");
           }
 
-          setSuccess('Password updated successfully! Please login.');
-          setTimeout(() => resetState('login'), 2000);
+          setSuccess("Password updated successfully! Please login.");
+          setTimeout(() => resetState("login"), 2000);
         }
       }
     } catch (err) {
-      if (err instanceof TypeError && err.message.includes('fetch')) {
+      if (err instanceof TypeError && err.message.includes("fetch")) {
         setError(getNetworkErrorMessage(err));
       } else {
         setError(err.message);
@@ -143,227 +154,328 @@ function HomeContent() {
     }
   };
 
-  const getTitle = () => {
-    if (authMode === 'login') return 'Welcome Back';
-    if (authMode === 'signup' && !isOtpSent) return 'Create Account';
-    if (authMode === 'signup' && isOtpSent) return 'Verify Email';
-    if (authMode === 'forgot' && !isOtpSent) return 'Reset Password';
-    return 'Create New Password';
-  };
-
-  const getSubtitle = () => {
-    if (authMode === 'login') return 'Sign in to access your emergency dashboard';
-    if (authMode === 'signup' && !isOtpSent) return 'Join AyuSphere for instant emergency access';
-    if (authMode === 'signup' && isOtpSent) return 'Enter the 6-digit code sent to your email';
-    if (authMode === 'forgot' && !isOtpSent) return 'Enter your email to receive a reset code';
-    return 'Enter the code and your new password';
-  };
-
-  const getButtonText = () => {
-    if (authMode === 'login') return 'Sign In →';
-    if (authMode === 'signup' && !isOtpSent) return 'Continue →';
-    if (authMode === 'signup' && isOtpSent) return 'Verify & Create Account →';
-    if (authMode === 'forgot' && !isOtpSent) return 'Send Reset Code →';
-    return 'Update Password →';
-  };
-
+  const loginMode = authMode === "login";
+  const signup = authMode === "signup";
+  const title = loginMode
+    ? "Sign in"
+    : signup
+      ? isOtpSent
+        ? "Verify your email"
+        : "Create an account"
+      : isOtpSent
+        ? "Choose a new password"
+        : "Reset your password";
+  const subtitle = isOtpSent
+    ? "Enter the six-digit code from your email."
+    : loginMode
+      ? "Open your personal health workspace."
+      : signup
+        ? "Save your medical ID and trusted contacts."
+        : "Enter the email address you use for AyuSphere.";
+  const label = loginMode
+    ? "Sign in"
+    : isOtpSent
+      ? signup
+        ? "Verify and create account"
+        : "Update password"
+      : signup
+        ? "Continue"
+        : "Send reset code";
+  const tools = [
+    {
+      icon: "id",
+      title: "Medical ID",
+      detail:
+        "Keep allergies, medicines and health conditions in a card you can show to a clinician.",
+      path: "/medical-id",
+    },
+    {
+      icon: "people",
+      title: "Trusted contacts",
+      detail:
+        "Keep the right numbers close and choose when to share your location by text.",
+      path: "/contacts",
+    },
+    {
+      icon: "map",
+      title: "Hospital directory",
+      detail:
+        "Find nearby facilities, open directions and call a listed number before you travel.",
+      path: "/hospitals",
+    },
+  ];
+  function choose(path) {
+    setDestination(path);
+    if (authMode !== "login") resetState("login");
+  }
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', position: 'relative' }}>
-      {/* Premium Header */}
-      <header style={{
-        background: 'transparent',
-        boxShadow: 'none',
-        borderBottom: 'none',
-        padding: '1.25rem 1.5rem',
-        backdropFilter: 'none'
-      }}>
-        <h1 style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#ef4444', fontSize: '1.5rem', fontWeight: 900 }}>
-          <img src="/logo.svg" alt="AyuSphere" width="32" height="32" style={{ borderRadius: '8px' }} />
-          AyuSphere
-        </h1>
-      </header>
-
-      {/* Main Content */}
-      <main style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-        <div style={{ width: '100%', maxWidth: '420px' }}>
-          {/* Hero Section */}
-          <div style={{ textAlign: 'center', marginBottom: '2rem', animation: 'fade-in 0.5s ease' }}>
-            {/* Animated SOS Icon */}
-            <div style={{
-              width: '80px', height: '80px', borderRadius: '24px', margin: '0 auto 1.25rem auto',
-              display: 'flex', justifyContent: 'center', alignItems: 'center',
-              boxShadow: '0 12px 35px rgba(239,68,68,0.35)',
-              animation: 'float 3s ease-in-out infinite',
-              overflow: 'hidden'
-            }}>
-              <img src="/logo.svg" alt="AyuSphere" width="80" height="80" />
-            </div>
-            <h2 style={{ fontSize: '1.8rem', fontWeight: 900, color: 'var(--text-dark)', letterSpacing: '-0.5px' }}>
-              {getTitle()}
-            </h2>
-            <p style={{ color: 'var(--text-light)', marginTop: '6px', fontSize: '0.95rem' }}>
-              {getSubtitle()}
-            </p>
+    <div className="public-site">
+      <a className="skip-link" href="#access">
+        Skip to sign in
+      </a>
+      <header className="public-header">
+        <div className="header-inner">
+          <a href="#top" className="wordmark" aria-label="AyuSphere home">
+            <Brand />
+          </a>
+          <nav className="site-links" aria-label="Website navigation">
+            <a href="#care-tools">Care tools</a>
+            <Link href="/privacy">Privacy</Link>
+          </nav>
+          <div className="header-actions">
+            <a href="tel:112" className="call-link">
+              <Icon name="call" size={16} />
+              <span>
+                Call 112 <small>· India</small>
+              </span>
+            </a>
+            <a
+              href="#access"
+              className="header-signin"
+              onClick={() => choose("/dashboard")}
+            >
+              Sign in <Icon name="arrow" size={16} />
+            </a>
           </div>
-
-          {/* Premium Glass Card */}
-          <div style={{
-            background: 'var(--white)',
-            backdropFilter: 'blur(24px) saturate(180%)',
-            WebkitBackdropFilter: 'blur(24px) saturate(180%)',
-            borderRadius: '24px',
-            border: '1px solid var(--border)',
-            padding: '2rem',
-            boxShadow: '0 20px 60px rgba(0,0,0,0.08), 0 4px 20px rgba(239,68,68,0.06)',
-            animation: 'slide-up 0.5s ease'
-          }}>
-
-            {error && <div className="alert alert-error" style={{ marginBottom: '1rem' }}>{error}</div>}
-            {success && <div className="alert alert-success" style={{ marginBottom: '1rem' }}>{success}</div>}
-
+        </div>
+      </header>
+      <main id="top" className="public-main">
+        <section className="landing-hero" aria-labelledby="hero-title">
+          <div className="hero-inner">
+            <div className="hero-copy">
+              <p className="eyebrow hero-label">
+                <span /> Personal health workspace
+              </p>
+              <h1 id="hero-title">
+                Care starts
+                <br />
+                <em>before the call.</em>
+              </h1>
+              <p className="hero-description">
+                Keep your medical ID, the people you trust, and a map to nearby
+                care in one place.
+              </p>
+              <div className="hero-actions">
+                <a
+                  className="btn hero-primary"
+                  href="#access"
+                  onClick={() => choose("/dashboard")}
+                >
+                  Open my workspace <Icon name="arrow" size={18} />
+                </a>
+                <a className="hero-secondary" href="#care-tools">
+                  Explore care tools <span aria-hidden="true">↓</span>
+                </a>
+              </div>
+            </div>
+            <HeartPlate />
+          </div>
+        </section>
+        <section
+          className="landing-section tools-section"
+          id="care-tools"
+          aria-labelledby="tools-title"
+        >
+          <div className="section-heading">
+            <h2 id="tools-title">Your care tools</h2>
+            <span className="section-rule" />
+          </div>
+          <div className="feature-grid">
+            {tools.map((item) => (
+              <a
+                href="#access"
+                className="feature"
+                key={item.path}
+                onClick={() => choose(item.path)}
+              >
+                <span className={"feature-icon icon-" + item.icon}>
+                  <Icon name={item.icon} size={28} />
+                </span>
+                <div>
+                  <h3>{item.title}</h3>
+                  <p>{item.detail}</p>
+                </div>
+                <Icon name="northeast" size={17} />
+              </a>
+            ))}
+          </div>
+        </section>
+        <section
+          id="access"
+          tabIndex="-1"
+          className="landing-section access-section"
+          aria-labelledby="access-title"
+        >
+          <div className="access-intro">
+            <span className="eyebrow">
+              <Icon name="lock" size={15} /> Account access
+            </span>
+            <h2>
+              Your personal
+              <br />
+              <em>care space.</em>
+            </h2>
+            <p>
+              Sign in to manage your details. You can open the emergency dialer
+              without an account.
+            </p>
+            <div className="dial-note">
+              <Icon name="call" />
+              <div>
+                <a href="tel:112">Call 112 in India</a>
+                <p>
+                  Use a phone if your computer cannot place calls. Outside
+                  India, dial your local emergency number. AyuSphere does not
+                  dispatch ambulances.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="auth-panel">
+            <h2 id="access-title">{title}</h2>
+            <p>{subtitle}</p>
+            {error && (
+              <div role="alert" className="alert alert-error">
+                {error}
+              </div>
+            )}
+            {success && (
+              <div role="status" className="alert alert-success">
+                {success}
+              </div>
+            )}
             <form onSubmit={handleSubmit}>
-
-              {(!isOtpSent || authMode === 'login') && (
+              {(!isOtpSent || loginMode) && (
                 <div className="form-group">
-                  <label style={{ fontSize: '0.85rem', fontWeight: 700, letterSpacing: '0.3px', display: 'block', marginBottom: '0.5rem' }}>Email Address</label>
+                  <label htmlFor="auth-email">Email address</label>
                   <input
+                    id="auth-email"
                     type="email"
                     className="form-control"
                     placeholder="you@example.com"
+                    autoComplete="email"
+                    required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    required
-                    readOnly={isOtpSent}
-                    style={{ padding: '0.9rem 1.1rem', fontSize: '1rem', borderRadius: '14px', background: isOtpSent ? '#f3f4f6' : 'white', width: '100%', boxSizing: 'border-box' }}
                   />
                 </div>
               )}
-
-              {(authMode === 'login' || (authMode === 'signup' && !isOtpSent)) && (
+              {(loginMode || (signup && !isOtpSent)) && (
                 <div className="form-group">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                    <label style={{ fontSize: '0.85rem', fontWeight: 700, letterSpacing: '0.3px' }}>Password</label>
-                    {authMode === 'login' && (
+                  <div className="field-heading">
+                    <label htmlFor="auth-password">Password</label>
+                    {loginMode && (
                       <button
                         type="button"
-                        onClick={() => resetState('forgot')}
-                        style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', padding: 0 }}
+                        className="text-button"
+                        onClick={() => resetState("forgot")}
                       >
-                        Forgot Password?
+                        Forgot password?
                       </button>
                     )}
                   </div>
                   <input
+                    id="auth-password"
                     type="password"
                     className="form-control"
-                    placeholder="••••••••"
+                    required
+                    minLength={loginMode ? 1 : 8}
+                    autoComplete={
+                      loginMode ? "current-password" : "new-password"
+                    }
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    required
-                    minLength={authMode === 'login' ? 1 : 6}
-                    style={{ padding: '0.9rem 1.1rem', fontSize: '1rem', borderRadius: '14px', width: '100%', boxSizing: 'border-box' }}
                   />
                 </div>
               )}
-
-              {isOtpSent && (authMode === 'signup' || authMode === 'forgot') && (
-                <div className="form-group" style={{ animation: 'fade-in 0.4s ease' }}>
-                  <label style={{ fontSize: '0.85rem', fontWeight: 700, letterSpacing: '0.3px', display: 'block', marginBottom: '0.5rem' }}>6-Digit Code</label>
+              {isOtpSent && !loginMode && (
+                <div className="form-group">
+                  <label htmlFor="auth-code">Verification code</label>
                   <input
-                    type="text"
+                    id="auth-code"
                     className="form-control"
-                    placeholder="123456"
                     value={otp}
                     onChange={(e) => setOtp(e.target.value)}
                     required
                     maxLength={6}
-                    style={{ padding: '0.9rem 1.1rem', fontSize: '1rem', borderRadius: '14px', letterSpacing: '4px', textAlign: 'center', fontWeight: 'bold', width: '100%', boxSizing: 'border-box' }}
+                    minLength={6}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{6}"
                   />
                 </div>
               )}
-
-              {isOtpSent && authMode === 'forgot' && (
-                <div className="form-group" style={{ animation: 'fade-in 0.4s ease' }}>
-                  <label style={{ fontSize: '0.85rem', fontWeight: 700, letterSpacing: '0.3px', display: 'block', marginBottom: '0.5rem' }}>New Password</label>
+              {isOtpSent && authMode === "forgot" && (
+                <div className="form-group">
+                  <label htmlFor="auth-new">New password</label>
                   <input
-                    type="password"
+                    id="auth-new"
                     className="form-control"
-                    placeholder="••••••••"
+                    type="password"
+                    autoComplete="new-password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     required
-                    minLength={6}
-                    style={{ padding: '0.9rem 1.1rem', fontSize: '1rem', borderRadius: '14px', width: '100%', boxSizing: 'border-box' }}
+                    minLength={8}
                   />
                 </div>
               )}
-
-              <button type="submit" className="btn btn-primary" disabled={loading} style={{ marginTop: '0.5rem', padding: '1rem', fontSize: '1.05rem', borderRadius: '14px', width: '100%' }}>
-                {loading ? <span className="loading-spinner"></span> : getButtonText()}
+              {((signup && !isOtpSent) ||
+                (authMode === "forgot" && isOtpSent)) && (
+                <p className="field-help">
+                  Use at least 8 characters including an uppercase letter, a
+                  lowercase letter and a number.
+                </p>
+              )}
+              <button
+                className="btn btn-primary auth-submit"
+                type="submit"
+                disabled={loading}
+              >
+                {loading ? "Please wait…" : label}
+                <Icon name="arrow" size={17} />
               </button>
             </form>
-
-            {/* Divider */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: '1.5rem 0 1rem 0' }}>
-              <div style={{ flex: 1, height: '1px', background: 'var(--border)' }}></div>
-              <span style={{ color: 'var(--text-light)', fontSize: '0.8rem', fontWeight: 600 }}>or</span>
-              <div style={{ flex: 1, height: '1px', background: 'var(--border)' }}></div>
-            </div>
-
             <button
-              onClick={(e) => {
-                e.preventDefault();
-                if (authMode === 'login') resetState('signup');
-                else resetState('login');
-              }}
-              style={{
-                width: '100%', padding: '0.9rem',
-                borderRadius: '14px', border: '2px solid var(--border)',
-                background: 'transparent', color: 'var(--text-dark)',
-                fontWeight: 700, fontSize: '0.95rem', cursor: 'pointer',
-                transition: 'all 0.3s ease', fontFamily: 'inherit'
-              }}
+              type="button"
+              className="text-button auth-switch"
+              onClick={() => resetState(loginMode ? "signup" : "login")}
             >
-              {authMode === 'login' ? '✨ Create a new account' : '← Back to Sign In'}
+              {loginMode ? "Create a new account" : "Back to sign in"}
             </button>
           </div>
-
-          {/* Feature Badges */}
-          <div style={{
-            display: 'flex', justifyContent: 'center', gap: '1.5rem', marginTop: '2rem',
-            animation: 'fade-in 0.8s ease'
-          }}>
-            {[
-              { icon: '🔒', text: 'Secure' },
-              { icon: '⚡', text: 'Instant' },
-              { icon: '🏥', text: 'Medical' },
-            ].map((b, i) => (
-              <div key={i} style={{
-                display: 'flex', alignItems: 'center', gap: '6px',
-                fontSize: '0.8rem', color: 'var(--text-light)', fontWeight: 600
-              }}>
-                <span style={{ fontSize: '1rem' }}>{b.icon}</span>
-                {b.text}
-              </div>
-            ))}
-          </div>
-        </div>
+        </section>
       </main>
-
-      {/* Float animation */}
-      <style jsx>{`
-        @keyframes float {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(-8px); }
-        }
-      `}</style>
+      <footer className="site-footer">
+        <Brand />
+        <nav
+          className="owner-links"
+          aria-label="Project and account information"
+        >
+          <a href="https://www.linkedin.com/in/ayush13harsh/" rel="noreferrer">
+            Ayush Harsh
+          </a>
+          <a href="https://www.instagram.com/ayustance/" rel="noreferrer">
+            Instagram
+          </a>
+          <a href="mailto:ayush13032003harsh@gmail.com">Email</a>
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/delete-account">Delete account</Link>
+        </nav>
+      </footer>
     </div>
   );
 }
 
 export default function Home() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense
+      fallback={
+        <main className="loading-screen">
+          Opening AyuSphere… <a href="tel:112">Call 112 in India</a>
+        </main>
+      }
+    >
       <HomeContent />
     </Suspense>
   );

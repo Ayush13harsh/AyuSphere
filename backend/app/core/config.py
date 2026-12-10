@@ -1,52 +1,36 @@
 import secrets
-import logging
-from pydantic_settings import BaseSettings
-from pydantic import field_validator, ConfigDict
-
-logger = logging.getLogger(__name__)
-
-_INSECURE_DEFAULT_KEY = "yoursecretkey_changethis_in_production"
+from typing import Literal
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = ConfigDict(env_file=".env", extra="ignore")
-
-    # Environment needs to be parsed first for SECRET_KEY validation
-    ENVIRONMENT: str = "production"  # "development" | "staging" | "production"
-    # Fallback to generated secret key if not set
-    SECRET_KEY: str = _INSECURE_DEFAULT_KEY
-    MONGODB_URL: str = "mongodb://localhost:27017"
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
+    ENVIRONMENT: Literal["development", "test", "staging", "production"] = "production"
+    SECRET_KEY: str = Field(default="", repr=False)
+    MONGODB_URL: str = Field(default="mongodb://localhost:27017", repr=False)
     DB_NAME: str = "healthsos"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
-    GOOGLE_MAPS_API_KEY: str = ""
-    TWILIO_ACCOUNT_SID: str = ""
-    TWILIO_AUTH_TOKEN: str = ""
+    GEMINI_NAVIGATION_ENABLED: bool = False
+    GEMINI_API_KEY: str = Field(default="", repr=False)
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+    GOOGLE_MAPS_API_KEY: str = Field(default="", repr=False)
+    TWILIO_ACCOUNT_SID: str = Field(default="", repr=False)
+    TWILIO_AUTH_TOKEN: str = Field(default="", repr=False)
     TWILIO_PHONE_NUMBER: str = ""
-    GEMINI_API_KEY: str = ""
-    # Email API settings
-    BREVO_API_KEY: str = ""
-    SMTP_FROM_EMAIL: str = "noreply@ayusphere.com"
-    # CORS settings (comma-separated list of additional allowed origins)
+    BREVO_API_KEY: str = Field(default="", repr=False)
+    SMTP_FROM_EMAIL: str = ""
     CORS_ORIGINS: str = ""
-    # Environment Flags — default to True so production demo services stay up even if MongoDB is unreachable
-    ALLOW_IN_MEMORY_DB: bool = True
 
     @field_validator("SECRET_KEY")
     @classmethod
-    def secret_key_must_be_set(cls, v, info):
-        if not v or v == _INSECURE_DEFAULT_KEY:
-            env = info.data.get("ENVIRONMENT", "production")
-            if env != "development":
-                # Generate a secure random fallback key to prevent startup crash on Render while maintaining security
-                generated_key = secrets.token_hex(32)
-                logger.warning(
-                    "SECRET_KEY is set to insecure default or blank in production. "
-                    "Generated a secure runtime SECRET_KEY to prevent startup failure."
-                )
-                return generated_key
-        return v
+    def require_signing_key(cls, value, info):
+        if len(value.encode()) < 32 or value.lower().startswith(("your", "changeme", "placeholder")):
+            if info.data.get("ENVIRONMENT") in {"development", "test"}:
+                return secrets.token_hex(32)
+            raise ValueError("Configure a stable SECRET_KEY of at least 32 bytes.")
+        return value
 
 
 settings = Settings()
-

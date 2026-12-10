@@ -1,44 +1,63 @@
-from passlib.context import CryptContext
+import base64
+import hashlib
+import hmac
+import secrets
 from datetime import datetime, timedelta, timezone
-from jose import JWTError, jwt
+
+import bcrypt
+import jwt
+from bson import ObjectId
+
 from app.core.config import settings
 
-ALGORITHM = "HS256"
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-def verify_password(plain_password, hashed_password):
-    return pwd_context.verify(plain_password, hashed_password)
+def _password_digest(password: str) -> bytes:
+    return base64.b64encode(hashlib.sha256(password.encode("utf-8")).digest())
 
-def get_password_hash(password: str):
-    # bcrypt has a 72-byte limit
-    if len(password) > 72:
-        password = password[:72]
-    return pwd_context.hash(password)
 
-def create_access_token(data: dict):
-    to_encode = data.copy()
-    expire = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    to_encode.update({"exp": expire, "type": "access"})
-    encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=ALGORITHM)
-    return encoded_jwt
+def get_password_hash(password: str) -> str:
+    # Prefix the scheme so accounts with the earlier passlib bcrypt format still work.
+    return "bcrypt-sha256:" + bcrypt.hashpw(_password_digest(password), bcrypt.gensalt()).decode("ascii")
 
-def create_refresh_token(data: dict):
-    to_encode = data.copy()
-    expire = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
-    to_encode.update({"exp": expire, "type": "refresh"})
-    encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=ALGORITHM)
-    return encoded_jwt
+
+def verify_password(password: str, stored: str) -> bool:
+    if not isinstance(stored, str):
+        return False
+    try:
+        if stored.startswith("bcrypt-sha256:"):
+            return bcrypt.checkpw(_password_digest(password), stored.split(":", 1)[1].encode("ascii"))
+        # Earlier releases used ordinary bcrypt with its 72-byte input limit.
+        return bcrypt.checkpw(password.encode("utf-8")[:72], stored.encode("ascii"))
+    except (ValueError, UnicodeError):
+        return False
+
+
+def otp_digest(email: str, purpose: str, code: str) -> str:
+    body = f"otp\0{purpose}\0{email}\0{code}".encode("utf-8")
+    return hmac.new(settings.SECRET_KEY.encode("utf-8"), body, hashlib.sha256).hexdigest()
+
+
+def _token(data: dict, token_type: str, lifetime: timedelta) -> str:
+    now = datetime.now(timezone.utc)
+    return jwt.encode({**data, "iat": now, "exp": now + lifetime, "type": token_type,
+                       "jti": secrets.token_hex(16)}, settings.SECRET_KEY, algorithm="HS256")
+
+
+def create_access_token(data: dict) -> str:
+    return _token(data, "access", timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES))
+
+
+def create_refresh_token(data: dict) -> str:
+    return _token(data, "refresh", timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS))
+
 
 def verify_token(token: str, expected_type: str = "access"):
     try:
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[ALGORITHM])
-        if payload.get("type") != expected_type:
+        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"],
+                             options={"require": ["exp", "sub", "user_id", "type"]})
+        if (payload["type"] != expected_type or not isinstance(payload["sub"], str)
+                or not isinstance(payload["user_id"], str) or not ObjectId.is_valid(payload["user_id"])):
             return None
-            
-        email: str = payload.get("sub")
-        user_id: str = payload.get("user_id")
-        if email is None or user_id is None:
-            return None
-        return {"email": email, "user_id": user_id}
-    except JWTError:
+        return {"email": payload["sub"], "user_id": payload["user_id"], "sv": payload.get("sv", 0)}
+    except jwt.InvalidTokenError:
         return None

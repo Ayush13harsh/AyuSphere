@@ -1,64 +1,30 @@
-import httpx
-from app.core.config import settings
 import logging
+
+import httpx
+
+from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
+
 async def send_otp_email(to_email: str, otp: str, purpose: str = "signup") -> bool:
-    if not settings.BREVO_API_KEY or "your_" in settings.BREVO_API_KEY.lower() or "simulate" in settings.BREVO_API_KEY.lower():
-        logger.info(f"[send_otp_email] Mock email dispatch for {to_email}. BREVO_API_KEY not configured or placeholder.")
-        return True
-
-        
-    url = "https://api.brevo.com/v3/smtp/email"
-    headers = {
-        "accept": "application/json",
-        "api-key": settings.BREVO_API_KEY,
-        "content-type": "application/json"
-    }
-    
-    sender_email = settings.SMTP_FROM_EMAIL or "noreply@ayusphere.com"
-    sender_name = "AyuSphere Security"
-    
-    if purpose == "signup":
-        subject = "AyuSphere - Verification Code"
-        html_content = f"""
-        <div style="font-family: Arial, sans-serif; padding: 20px;">
-            <h2>Welcome to AyuSphere!</h2>
-            <p>Your verification code for registration is: <strong><span style="font-size: 24px; color: #ef4444;">{otp}</span></strong></p>
-            <p>This code is valid for 10 minutes. Please do not share this code with anyone.</p>
-            <p>Thanks,<br>The AyuSphere Team</p>
-        </div>
-        """
-    elif purpose == "reset_password":
-        subject = "AyuSphere - Reset Password Code"
-        html_content = f"""
-        <div style="font-family: Arial, sans-serif; padding: 20px;">
-            <h2>Password Reset Request</h2>
-            <p>You requested to reset your password. Your verification code is: <strong><span style="font-size: 24px; color: #ef4444;">{otp}</span></strong></p>
-            <p>This code is valid for 10 minutes. If you did not request this, please ignore this email.</p>
-            <p>Thanks,<br>The AyuSphere Team</p>
-        </div>
-        """
-    else:
-        logger.error(f"Unknown OTP email purpose: {purpose}")
+    subjects = {"signup": "Verify your AyuSphere email", "reset_password": "Reset your AyuSphere password"}
+    if purpose not in subjects or not settings.BREVO_API_KEY or not settings.SMTP_FROM_EMAIL:
         return False
-        
     payload = {
-        "sender": {"name": sender_name, "email": sender_email},
+        "sender": {"name": "AyuSphere", "email": settings.SMTP_FROM_EMAIL},
         "to": [{"email": to_email}],
-        "subject": subject,
-        "htmlContent": html_content
+        "subject": subjects[purpose],
+        "textContent": f"Your AyuSphere verification code is {otp}. It expires in 10 minutes. "
+                       "If you did not make this request, you can ignore this email.",
     }
-
     try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            response = await client.post(url, headers=headers, json=payload)
-            response.raise_for_status()
-            logger.info(f"Email successfully sent to {to_email} via Brevo HTTP API.")
-            return True
-    except Exception as e:
-        logger.error(f"Failed to send email to {to_email} using Brevo: {str(e)}")
-        if isinstance(e, httpx.HTTPStatusError):
-            logger.error(f"Brevo HTTP Error Response: {e.response.text}")
-        return False
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.post("https://api.brevo.com/v3/smtp/email", json=payload,
+                                         headers={"api-key": settings.BREVO_API_KEY})
+            if response.status_code == 201 and response.json().get("messageId"):
+                return True
+            logger.warning("Verification email was not accepted (HTTP %s)", response.status_code)
+    except (httpx.HTTPError, ValueError, AttributeError):
+        logger.warning("Verification email provider unavailable")
+    return False

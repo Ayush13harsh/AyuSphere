@@ -1,72 +1,55 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Run with a logged-in Vercel CLI. No dotenv files are sourced by this helper.
+set -euo pipefail
 
-# AyuSphere Vercel Management Utility 🚀
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+site_url="https://ayu-sphere-jade.vercel.app"
+usage() {
+    cat <<'USAGE'
+Usage: scripts/vercel_manage.sh COMMAND
+  status [deployment-url-or-id]       Inspect deployment (defaults to the live site)
+  deploy                             Deploy the current checkout to the linked production project
+  logs [deployment-url-or-id]         Read build logs for a deployment
+  runtime-logs [deployment-url-or-id] Read recent runtime logs
+  env KEY [production|preview|development] < value-file
 
-# Load environment
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ENV_FILE="$SCRIPT_DIR/../.env.vercel"
+Install the official Vercel CLI and log in. For deploy/env, run 'vercel link' at
+the repository root and select the existing AyuSphere project (or configure
+VERCEL_ORG_ID and VERCEL_PROJECT_ID in CI). Environments default to production.
+Environment values are read from stdin. NEXT_PUBLIC_ values are public config;
+other keys are stored as secrets. Redeploy to apply environment changes.
+USAGE
+}
 
-if [ -f "$ENV_FILE" ]; then
-    export $(grep -v '^#' "$ENV_FILE" | xargs)
-fi
+case "${1:-}" in
+    ''|-h|--help|help) usage; exit 0 ;;
+    status|logs|runtime-logs) [[ $# -le 2 && ${2:-default} != -* ]] || { usage >&2; exit 2; } ;;
+    deploy) [[ $# -eq 1 ]] || { usage >&2; exit 2; } ;;
+    env)
+        [[ $# -ge 2 && $# -le 3 && $2 =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || { usage >&2; exit 2; }
+        case "${3:-production}" in production|preview|development) ;; *) usage >&2; exit 2 ;; esac
+        [[ ! -t 0 ]] || { echo 'Pipe the secret or redirect a protected file into stdin.' >&2; exit 2; }
+        ;;
+    *) usage >&2; exit 2 ;;
+esac
 
-if [[ -z "$VERCEL_ACCESS_TOKEN" || "$VERCEL_ACCESS_TOKEN" == "PLACEHOLDER_TOKEN" ]]; then
-    echo "❌ Error: Vercel Access Token not set in .env.vercel."
-    exit 1
-fi
-
-# API Endpoints
-API_BASE="https://api.vercel.com"
-PROJECT_ID="$VERCEL_PROJECT_ID"
-AUTH_HEADER="Authorization: Bearer $VERCEL_ACCESS_TOKEN"
-
-# ── Actions ──
-
+command -v vercel >/dev/null || { echo 'Install the official Vercel CLI first: https://vercel.com/docs/cli' >&2; exit 1; }
+cd "$repo_root"
 case "$1" in
-    "status")
-        echo "📡 Fetching latest deployment status..."
-        curl -s -H "$AUTH_HEADER" "$API_BASE/v6/deployments?projectId=$PROJECT_ID&limit=1" | \
-        python3 -c "import sys, json; data = json.load(sys.stdin); dep = data['deployments'][0]; print(f'Deployment: {dep[\"url\"]}\nStatus: {dep[\"state\"]}\nCreated: {dep[\"createdAt\"]}')"
-        ;;
-
-    "deploy")
-        echo "🚀 Triggering new deployment for main branch..."
-        curl -s -X POST -H "$AUTH_HEADER" \
-        -d "{\"name\":\"ayusphere-frontend\",\"gitSource\":{\"type\":\"github\",\"repoId\":\"$(curl -s -H "$AUTH_HEADER" "$API_BASE/v9/projects/$PROJECT_ID" | python3 -c 'import sys, json; print(json.load(sys.stdin)["link"]["repoId"])')\",\"ref\":\"main\"}}" \
-        "$API_BASE/v13/deployments" | \
-        python3 -c "import sys, json; data = json.load(sys.stdin); print(f'Deployment ID: {data[\"id\"]}\nURL: {data[\"url\"]}')"
-        ;;
-
-    "env")
-        if [[ -z "$2" || -z "$3" ]]; then
-            echo "Usage: $0 env [KEY] [VALUE]"
+    deploy|env)
+        if [[ ! -f .vercel/project.json && ( -z ${VERCEL_ORG_ID:-} || -z ${VERCEL_PROJECT_ID:-} ) ]]; then
+            echo 'Link the existing AyuSphere project from the repository root with vercel link.' >&2
             exit 1
-        fi
-        echo "⚙️ Setting environment variable $2..."
-        curl -s -X POST -H "$AUTH_HEADER" \
-        -d "{\"key\":\"$2\",\"value\":\"$3\",\"type\":\"plain\",\"target\":[\"production\",\"preview\",\"development\"]}" \
-        "$API_BASE/v10/projects/$PROJECT_ID/env" | \
-        python3 -c "import sys, json; data = json.load(sys.stdin); print('Environment variable updated successfully.' if 'id' in data else 'Error updating.')"
-        ;;
-
-    "logs")
-        if [[ -z "$2" ]]; then
-            # Get latest deployment ID first
-            DEPLOY_ID=$(curl -s -H "$AUTH_HEADER" "$API_BASE/v6/deployments?projectId=$PROJECT_ID&limit=1" | python3 -c "import sys, json; print(json.load(sys.stdin)['deployments'][0]['uid'])")
-        else
-            DEPLOY_ID="$2"
-        fi
-        echo "📜 Fetching logs for $DEPLOY_ID..."
-        curl -s -H "$AUTH_HEADER" "$API_BASE/v2/deployments/$DEPLOY_ID/events?limit=50" | \
-        python3 -c "import sys, json; data = json.load(sys.stdin); [print(f'[{e[\"type\"]}] {e[\"text\"]}') for e in data]"
-        ;;
-
-    *)
-        echo "Usage: $0 {status|deploy|env|logs}"
-        echo "  status: Show latest deployment status"
-        echo "  deploy: Trigger a new deployment"
-        echo "  env: Set a project environment variable"
-        echo "  logs: Show recent build/edge logs"
-        exit 1
+        fi ;;
+esac
+case "$1" in
+    status) exec vercel inspect "${2:-$site_url}" ;;
+    deploy) exec vercel deploy --prod ;;
+    logs) exec vercel inspect "${2:-$site_url}" --logs ;;
+    runtime-logs) exec vercel logs --deployment "${2:-$site_url}" ;;
+    env)
+        visibility=--sensitive
+        if [[ $2 == NEXT_PUBLIC_* ]]; then visibility=--no-sensitive; fi
+        exec vercel env add "$2" --environment "${3:-production}" "$visibility" --force --yes
         ;;
 esac

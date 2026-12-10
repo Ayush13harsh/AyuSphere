@@ -1,0 +1,6 @@
+.page { position: relative; z-index: 1; width: min(calc(100% - 2rem), 48rem); margin: 2rem auto; padding: clamp(1.15rem, 4vw, 3rem); border: 1px solid #c5cdd9; border-radius: 1rem; background: white; color: #172334; line-height: 1.65; overflow-wrap: anywhere; }
+.page h1 { margin: 1.2rem 0 .65rem; font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.15; }
+.page h2 { margin: 1.6rem 0 .35rem; font-size: 1.25rem; }
+.page p, .page li { margin: .5rem 0; }
+.page a { color: #174b80; text-decoration: underline; text-underline-offset: .17em; }
+.page ol { padding-inline-start: 1.4rem; }

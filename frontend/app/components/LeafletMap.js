@@ -1,6 +1,7 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import L from 'leaflet';
+import { dialablePhone } from '../lib/phone';
 import 'leaflet/dist/leaflet.css';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 
@@ -33,13 +34,13 @@ function FitBounds({ userLocation, hospitals }) {
 
         const points = [[userLocation.lat, userLocation.lng]];
         hospitals.forEach(h => {
-            if (h.lat && h.lng) points.push([h.lat, h.lng]);
+            if (Number.isFinite(h.lat) && Number.isFinite(h.lng)) points.push([h.lat, h.lng]);
         });
 
         if (points.length > 1) {
             const bounds = L.latLngBounds(points);
             map.fitBounds(bounds, { padding: [50, 50], maxZoom: 14 });
-        }
+        } else map.setView(points[0], 13);
     }, [map, userLocation, hospitals]);
 
     return null;
@@ -59,7 +60,7 @@ export default function LeafletMap({ userLocation, hospitals }) {
             {/* OpenStreetMap tiles — no CSP issues since we whitelist *.tile.openstreetmap.org */}
             <TileLayer
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
 
             {/* Auto-fit map to show all markers */}
@@ -69,7 +70,7 @@ export default function LeafletMap({ userLocation, hospitals }) {
             <Marker position={[userLocation.lat, userLocation.lng]} icon={userIcon}>
                 <Popup>
                     <div style={{ textAlign: 'center', padding: '4px 0' }}>
-                        <strong style={{ fontSize: '1em', color: '#3b82f6' }}>📍 Your Location</strong>
+                        <strong style={{ fontSize: '1em', color: '#3b82f6' }}>Search location</strong>
                     </div>
                 </Popup>
             </Marker>
@@ -88,11 +89,11 @@ export default function LeafletMap({ userLocation, hospitals }) {
                                 </p>
                             )}
                             <p style={{ margin: '0 0 10px 0', fontSize: '0.9em', fontWeight: '600', color: '#334155' }}>
-                                📍 {h.distance} &bull; ⭐ {h.rating}
+                                {h.distance}
                             </p>
                             <div style={{ display: 'flex', gap: '6px' }}>
-                                {h.phone !== 'N/A' && (
-                                    <a href={`tel:${h.phone}`}
+                                {dialablePhone(h.phone) && (
+                                    <a href={`tel:${dialablePhone(h.phone)}`}
                                        style={{ flex: 1, padding: '7px', background: 'linear-gradient(135deg, #ef4444, #dc2626)', color: 'white', textDecoration: 'none', borderRadius: '8px', textAlign: 'center', fontSize: '0.85em', fontWeight: 'bold' }}>
                                         📞 Call
                                     </a>

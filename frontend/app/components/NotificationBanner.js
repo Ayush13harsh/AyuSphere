@@ -1,48 +1,31 @@
-'use client';
-import { useState, useEffect } from 'react';
+"use client";
+import { useEffect, useState } from "react";
 
 export default function NotificationBanner() {
-    const [notifications, setNotifications] = useState([]);
-
-    // Simulated emergency notifications for demonstration
-    useEffect(() => {
-        const demoNotifications = [
-            { id: 1, type: 'info', message: '🏥 AyuSphere System Active — All emergency services operational', delay: 1500 },
-            { id: 2, type: 'emergency', message: '🚨 Emergency Protocol Ready — SOS system armed and monitoring', delay: 8000 },
-            { id: 3, type: 'success', message: '✅ Ambulance Network Connected — 3 units available nearby', delay: 15000 },
-        ];
-
-        const timers = demoNotifications.map(n => 
-            setTimeout(() => {
-                setNotifications(prev => {
-                    // Only keep max 1 notification at a time
-                    return [n];
-                });
-                // Auto-dismiss after 5 seconds
-                setTimeout(() => {
-                    setNotifications(prev => prev.filter(p => p.id !== n.id));
-                }, 5000);
-            }, n.delay)
-        );
-
-        return () => timers.forEach(clearTimeout);
-    }, []);
-
-    const dismiss = (id) => {
-        setNotifications(prev => prev.filter(n => n.id !== id));
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    const offline = () =>
+      setNotice(
+        "Your device is offline. Internet features are unavailable. Use a phone to place an emergency call.",
+      );
+    const online = () =>
+      setNotice("The device has reconnected. You can retry your last request.");
+    if (!navigator.onLine) offline();
+    window.addEventListener("offline", offline);
+    window.addEventListener("online", online);
+    return () => {
+      window.removeEventListener("offline", offline);
+      window.removeEventListener("online", online);
     };
-
-    if (notifications.length === 0) return null;
-
-    return (
-        <>
-            {notifications.map(n => (
-                <div key={n.id} className={`notification-banner ${n.type}`}>
-                    <span className="pulse-indicator"></span>
-                    <span style={{ flex: 1 }}>{n.message}</span>
-                    <button className="close-btn" onClick={() => dismiss(n.id)}>✕</button>
-                </div>
-            ))}
-        </>
-    );
+  }, []);
+  return (
+    notice && (
+      <div className="connection-notice" role="status">
+        {notice}
+        <button className="text-button" onClick={() => setNotice("")}>
+          Dismiss
+        </button>
+      </div>
+    )
+  );
 }

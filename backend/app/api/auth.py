@@ -1,279 +1,151 @@
-from fastapi import APIRouter, HTTPException, status, Depends, Request
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from app.models.models import UserCreate, UserResponse, Token, VerifySignupRequest, ForgotPasswordRequest, ResetPasswordRequest
-from app.db.mongodb import db
-from app.core.security import get_password_hash, verify_password, create_access_token, create_refresh_token, verify_token
-from app.core.limiter import limiter
-from app.core.config import settings
-from app.services.email_service import send_otp_email
-from bson import ObjectId
 import secrets
-import hashlib
-import logging
 from datetime import datetime, timedelta, timezone
 
-logger = logging.getLogger(__name__)
+from bson import ObjectId
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from pymongo.errors import DuplicateKeyError
+from starlette.concurrency import run_in_threadpool
+
+from app.core.limiter import limiter
+from app.core.security import (create_access_token, create_refresh_token, get_password_hash,
+                               otp_digest, verify_password, verify_token)
+from app.db.mongodb import db
+from app.models.models import ForgotPasswordRequest, ResetPasswordRequest, Token, UserCreate, VerifySignupRequest
+from app.services.email_service import send_otp_email
 
 router = APIRouter()
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
-async def get_current_user(token: str = Depends(oauth2_scheme)):
-    payload = verify_token(token, expected_type="access")
-    if not payload:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Could not validate credentials or access token expired",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-        
-    # Strictly verify the user still exists in the database
-    user = await db.db.users.find_one({"_id": ObjectId(payload["user_id"])})
-    if not user:
-        raise HTTPException(
-             status_code=status.HTTP_401_UNAUTHORIZED,
-             detail="User account no longer exists",
-             headers={"WWW-Authenticate": "Bearer"},
-        )
-        
-    return payload
 
-@router.post("/signup", status_code=status.HTTP_200_OK)
-@limiter.limit("5/minute")
+def session_tokens(user):
+    data = {"sub": user["email"], "user_id": str(user["_id"]), "sv": user.get("session_version", 0)}
+    return {"access_token": create_access_token(data), "refresh_token": create_refresh_token(data),
+            "token_type": "bearer"}
+
+
+async def token_owner(token, token_type="access", allow_deletion=False):
+    claims = verify_token(token, token_type)
+    user = None
+    if claims is not None:
+        user = await db.db.users.find_one({"_id": ObjectId(claims["user_id"])},
+                                          {"email": 1, "session_version": 1, "deleting": 1})
+    if (not user or claims["sv"] != user.get("session_version", 0) or claims["email"] != user["email"]
+            or (user.get("deleting") and not allow_deletion)):
+        raise HTTPException(401, "Invalid or expired credentials", headers={"WWW-Authenticate": "Bearer"})
+    return user
+
+
+async def get_current_user(token: str = Depends(oauth2_scheme)):
+    user = await token_owner(token)
+    return {"user_id": str(user["_id"]), "email": user["email"]}
+
+
+async def issue_code(email, purpose):
+    now = datetime.now(timezone.utc)
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    digest = otp_digest(email, purpose, code)
+    # Unique (email, purpose) prevents concurrent sends from resetting the cooldown.
+    try:
+        await db.db.users_otp.update_one(
+            {"email": email, "purpose": purpose, "$or": [
+                {"last_sent": {"$lte": now - timedelta(seconds=60)}}, {"last_sent": {"$exists": False}}]},
+            {"$set": {"otp_hash": digest, "expires_at": now + timedelta(minutes=10),
+                      "last_sent": now, "attempts": 0}}, upsert=True)
+    except DuplicateKeyError:
+        raise HTTPException(429, "A code was requested recently. Please wait one minute.") from None
+    if not await send_otp_email(email, code, purpose):
+        await db.db.users_otp.delete_one({"email": email, "purpose": purpose, "otp_hash": digest})
+        raise HTTPException(503, "Verification email is temporarily unavailable.")
+
+
+async def consume_code(email, purpose, code):
+    digest = otp_digest(email, purpose, code)
+    now = datetime.now(timezone.utc)
+    eligible = {"email": email, "purpose": purpose, "expires_at": {"$gt": now}, "attempts": {"$lt": 3}}
+    # One-time consume is atomic, including under simultaneous successful submissions.
+    record = await db.db.users_otp.find_one_and_delete({**eligible, "otp_hash": digest})
+    if record is None:
+        await db.db.users_otp.update_one({**eligible, "otp_hash": {"$ne": digest}}, {"$inc": {"attempts": 1}})
+        raise HTTPException(400, "Invalid or expired verification code")
+
+
+@router.post("/signup")
+@limiter.limit("10/minute")
 async def signup(request: Request, user: UserCreate):
-    existing_user = await db.db.users.find_one({"email": user.email})
-    if existing_user:
-        raise HTTPException(status_code=400, detail="Email already registered")
-    
-    otp = "".join([str(secrets.randbelow(10)) for _ in range(6)])
-    otp_hash = hashlib.sha256(otp.encode()).hexdigest()
-    expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
-    
-    await db.db.users_otp.update_one(
-        {"email": user.email, "purpose": "signup"},
-        {"$set": {"otp_hash": otp_hash, "expires_at": expires_at, "attempts": 0}},
-        upsert=True
-    )
-        
-    email_sent = await send_otp_email(user.email, otp, "signup")
-    if not email_sent:
-        logger.error(f"Failed to send signup OTP email to: {user.email}")
-        raise HTTPException(status_code=500, detail="Failed to send verification email. Please try again later.")
-    logger.info(f"Signup OTP sent for email: {user.email}")
-    return {"message": "OTP sent to email. Please verify."}
+    if await db.db.users.find_one({"email": user.email}, {"_id": 1}):
+        raise HTTPException(400, "Email already registered")
+    await issue_code(user.email, "signup")
+    return {"message": "Verification code requested. Check your email."}
+
 
 @router.post("/verify-signup", response_model=Token, status_code=status.HTTP_201_CREATED)
-@limiter.limit("5/minute")
+@limiter.limit("20/minute")
 async def verify_signup(request: Request, data: VerifySignupRequest):
+    await consume_code(data.email, "signup", data.otp)
+    user = {"email": data.email, "hashed_password": await run_in_threadpool(get_password_hash, data.password)}
     try:
-        logger.info(f"[verify-signup] START for email: {data.email}, otp_length: {len(data.otp)}, password_length: {len(data.password)}")
-        
-        # Step 1: Find OTP record
-        otp_record = await db.db.users_otp.find_one({"email": data.email, "purpose": "signup"})
-        logger.info(f"[verify-signup] Step 1 - OTP record found: {otp_record is not None}")
-        
-        is_valid_otp = otp_record and secrets.compare_digest(
-            otp_record.get("otp_hash", ""), 
-            hashlib.sha256(str(data.otp).encode()).hexdigest()
-        )
+        await db.db.users.insert_one(user)
+    except DuplicateKeyError:
+        raise HTTPException(400, "Email already registered") from None
+    return session_tokens(user)
 
-        if not is_valid_otp:
-            if otp_record:
-                attempts = otp_record.get("attempts", 0) + 1
-                if attempts >= 3:
-                    await db.db.users_otp.delete_one({"_id": otp_record["_id"]})
-                    logger.warning(f"[verify-signup] Max OTP attempts reached for: {data.email}")
-                    raise HTTPException(status_code=400, detail="Maximum OTP attempts exceeded. Please request a new code.")
-                await db.db.users_otp.update_one({"_id": otp_record["_id"]}, {"$set": {"attempts": attempts}})
-            logger.warning(f"[verify-signup] Invalid OTP for: {data.email}")
-            raise HTTPException(status_code=400, detail="Invalid OTP")
-            
-        # Step 2: Check expiry
-        expires_at = otp_record.get("expires_at")
-        if expires_at is not None:
-            if expires_at.tzinfo is None:
-                expires_at = expires_at.replace(tzinfo=timezone.utc)
-            if expires_at < datetime.now(timezone.utc):
-                logger.warning(f"[verify-signup] Expired OTP for: {data.email}")
-                raise HTTPException(status_code=400, detail="OTP expired")
-        logger.info(f"[verify-signup] Step 2 - OTP valid")
-            
-        # Step 3: Check existing user
-        existing_user = await db.db.users.find_one({"email": data.email})
-        if existing_user:
-            logger.warning(f"[verify-signup] Email already registered: {data.email}")
-            raise HTTPException(status_code=400, detail="Email already registered")
-        logger.info(f"[verify-signup] Step 3 - Email not yet registered")
-            
-        # Step 4: Hash password
-        try:
-            hashed_password = get_password_hash(data.password)
-            logger.info(f"[verify-signup] Step 4 - Password hashed successfully")
-        except Exception as hash_err:
-            logger.error(f"[verify-signup] Step 4 FAILED - Password hashing error: {hash_err}", exc_info=True)
-            raise HTTPException(status_code=500, detail="Account creation failed. Please try again.")
-        
-        # Step 5: Insert user
-        user_dict = {"email": data.email, "hashed_password": hashed_password}
-        try:
-            result = await db.db.users.insert_one(user_dict)
-            logger.info(f"[verify-signup] Step 5 - User inserted with id: {result.inserted_id}")
-        except Exception as insert_err:
-            logger.error(f"[verify-signup] Step 5 FAILED - Insert error: {insert_err}", exc_info=True)
-            if "duplicate" in str(insert_err).lower() or "E11000" in str(insert_err):
-                raise HTTPException(status_code=400, detail="Email already registered")
-            raise HTTPException(status_code=500, detail="Account creation failed. Please try again.")
-        
-        # Step 6: Clean up OTP
-        await db.db.users_otp.delete_one({"_id": otp_record["_id"]})
-        logger.info(f"[verify-signup] Step 6 - OTP record deleted")
-        
-        # Step 7: Create tokens
-        try:
-            access_token = create_access_token(data={"sub": data.email, "user_id": str(result.inserted_id)})
-            refresh_token = create_refresh_token(data={"sub": data.email, "user_id": str(result.inserted_id)})
-            logger.info(f"[verify-signup] Step 7 - Tokens created successfully")
-        except Exception as token_err:
-            logger.error(f"[verify-signup] Step 7 FAILED - Token creation error: {token_err}", exc_info=True)
-            raise HTTPException(status_code=500, detail="Account created but login failed. Please try signing in.")
-        
-        logger.info(f"[verify-signup] SUCCESS - Account created for: {data.email}")
-        return {"access_token": access_token, "refresh_token": refresh_token, "token_type": "bearer"}
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"[verify-signup] UNEXPECTED ERROR for {data.email}: {type(e).__name__}: {e}", exc_info=True)
-        raise
 
-@router.post("/forgot-password", status_code=status.HTTP_200_OK)
-@limiter.limit("5/minute")
+@router.post("/forgot-password")
+@limiter.limit("10/minute")
 async def forgot_password(request: Request, data: ForgotPasswordRequest):
-    otp = "".join([str(secrets.randbelow(10)) for _ in range(6)])
-    otp_hash = hashlib.sha256(otp.encode()).hexdigest()
-    expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
-    
-    await db.db.users_otp.update_one(
-        {"email": data.email, "purpose": "reset_password"},
-        {"$set": {"otp_hash": otp_hash, "expires_at": expires_at, "attempts": 0}},
-        upsert=True
-    )
-        
-    email_sent = await send_otp_email(data.email, otp, "reset_password")
-    if not email_sent:
-        logger.error(f"Failed to send password reset OTP email to: {data.email}")
-        raise HTTPException(
-            status_code=500, 
-            detail="Failed to send OTP email. Please ensure your BREVO_API_KEY is configured on the backend server."
-        )
-        
-    logger.info(f"Password reset OTP sent via email to: {data.email}")
-    return {"message": "An OTP verification code has been sent to your email address."}
+    if await db.db.users.find_one({"email": data.email, "deleting": {"$ne": True}}, {"_id": 1}):
+        await issue_code(data.email, "reset_password")
+    return {"message": "If the account exists, check your email for a password reset code."}
 
-@router.post("/reset-password", status_code=status.HTTP_200_OK)
-@limiter.limit("5/minute")
+
+@router.post("/reset-password")
+@limiter.limit("20/minute")
 async def reset_password(request: Request, data: ResetPasswordRequest):
-    logger.info(f"Reset-password attempt for email: {data.email}")
-    otp_record = await db.db.users_otp.find_one({"email": data.email, "purpose": "reset_password"})
-    
-    is_valid_otp = otp_record and secrets.compare_digest(
-        otp_record.get("otp_hash", ""), 
-        hashlib.sha256(str(data.otp).encode()).hexdigest()
-    )
-
-    if not is_valid_otp:
-        if otp_record:
-            attempts = otp_record.get("attempts", 0) + 1
-            if attempts >= 3:
-                await db.db.users_otp.delete_one({"_id": otp_record["_id"]})
-                logger.warning(f"Max OTP attempts reached for reset-password: {data.email}")
-                raise HTTPException(status_code=400, detail="Maximum OTP attempts exceeded. Please request a new code.")
-            await db.db.users_otp.update_one({"_id": otp_record["_id"]}, {"$set": {"attempts": attempts}})
-            
-        logger.warning(f"Invalid OTP for reset-password: {data.email}")
-        raise HTTPException(status_code=400, detail="Invalid OTP")
-        
-    expires_at = otp_record.get("expires_at")
-    if expires_at is not None:
-        if expires_at.tzinfo is None:
-            expires_at = expires_at.replace(tzinfo=timezone.utc)
-        if expires_at < datetime.now(timezone.utc):
-            logger.warning(f"Expired OTP for reset-password: {data.email}")
-            raise HTTPException(status_code=400, detail="OTP expired")
-        
-    hashed_password = get_password_hash(data.new_password)
-    
-    # Upsert user record so password reset always updates the user's password
-    await db.db.users.update_one(
-        {"email": data.email},
-        {"$set": {"email": data.email, "hashed_password": hashed_password}},
-        upsert=True
-    )
-    
-    await db.db.users_otp.delete_many({"email": data.email, "purpose": "reset_password"})
-    logger.info(f"Password successfully reset for: {data.email}")
-    return {"message": "Password updated successfully. You may now sign in with your new password."}
-
+    await consume_code(data.email, "reset_password", data.otp)
+    hashed = await run_in_threadpool(get_password_hash, data.new_password)
+    result = await db.db.users.update_one({"email": data.email, "deleting": {"$ne": True}},
+                                          {"$set": {"hashed_password": hashed}, "$inc": {"session_version": 1}})
+    if not result.matched_count:
+        raise HTTPException(400, "Invalid password reset request")
+    return {"message": "Password updated. Sign in with your new password."}
 
 
 @router.post("/login", response_model=Token)
-@limiter.limit("10/minute")
+@limiter.limit("20/minute")
 async def login(request: Request, form_data: OAuth2PasswordRequestForm = Depends()):
-    user = await db.db.users.find_one({"email": form_data.username})
-    if not user or not verify_password(form_data.password, user["hashed_password"]):
-        raise HTTPException(status_code=400, detail="Incorrect email or password")
-    
-    access_token = create_access_token(data={"sub": user["email"], "user_id": str(user["_id"])})
-    refresh_token = create_refresh_token(data={"sub": user["email"], "user_id": str(user["_id"])})
-    return {"access_token": access_token, "refresh_token": refresh_token, "token_type": "bearer"}
+    user = await db.db.users.find_one({"email": form_data.username.strip()})
+    if (not user or len(form_data.password) > 4096
+            or not await run_in_threadpool(verify_password, form_data.password, user["hashed_password"])):
+        raise HTTPException(401, "Incorrect email or password")
+    if user.get("deleting"):
+        await erase_account(user)
+        raise HTTPException(401, "Account was deleted")
+    return session_tokens(user)
+
 
 @router.post("/refresh", response_model=Token)
-async def refresh_token(request: Request):
-    auth_header = request.headers.get("Authorization")
-    if not auth_header or not auth_header.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Refresh token required")
-        
-    token_str = auth_header.split(" ")[1]
-    payload = verify_token(token_str, expected_type="refresh")
-    
-    if not payload:
-        raise HTTPException(status_code=401, detail="Invalid or expired refresh token")
-        
-    # Prevent deleted users from minting new tokens
-    user = await db.db.users.find_one({"_id": ObjectId(payload["user_id"])})
-    if not user:
-        raise HTTPException(status_code=401, detail="User account no longer exists")
-        
-    access_token = create_access_token(data={"sub": payload["email"], "user_id": payload["user_id"]})
-    new_refresh = create_refresh_token(data={"sub": payload["email"], "user_id": payload["user_id"]})
-    
-    return {"access_token": access_token, "refresh_token": new_refresh, "token_type": "bearer"}
+@limiter.limit("60/minute")
+async def refresh_token(request: Request, token: str = Depends(oauth2_scheme)):
+    return session_tokens(await token_owner(token, "refresh"))
+
 
 @router.get("/me")
 async def get_me(current_user: dict = Depends(get_current_user)):
     return current_user
 
-@router.delete("/account", status_code=status.HTTP_200_OK)
-async def delete_account(current_user: dict = Depends(get_current_user)):
-    user_id_str = current_user["user_id"]
-    email = current_user["email"]
-    
-    # 1. Delete the user's profile
-    await db.db.profiles.delete_one({"user_id": user_id_str})
-    
-    # 2. Delete the user's emergency contacts
-    await db.db.contacts.delete_many({"user_id": user_id_str})
-    
-    # 3. Delete the user's SOS incidents
-    await db.db.incidents.delete_many({"user_id": user_id_str})
-    
-    # 4. Clean up any pending OTPs for the user
-    await db.db.users_otp.delete_many({"email": email})
-    
-    # 5. Delete the actual user record
-    result = await db.db.users.delete_one({"_id": ObjectId(user_id_str)})
-    
-    if result.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="User not found")
-        
-    return {"message": "Account and all associated data successfully deleted."}
+
+async def erase_account(user):
+    scope = {"user_id": str(user["_id"])}
+    for name in ("profiles", "contacts", "incidents"):
+        await db.db[name].delete_many(scope)
+    await db.db.users_otp.delete_many({"email": user["email"]})
+    await db.db.users.delete_one({"_id": user["_id"], "deleting": True})
 
 
+@router.delete("/account")
+async def delete_account(token: str = Depends(oauth2_scheme)):
+    user = await token_owner(token, allow_deletion=True)
+    await db.db.users.update_one({"_id": user["_id"]}, {"$set": {"deleting": True}})
+    await erase_account(user)
+    return {"message": "Account and associated records deleted."}

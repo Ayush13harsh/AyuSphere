@@ -10,6 +10,7 @@ export default function Contacts() {
     const [relationship, setRelationship] = useState('');
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
+    const [busy, setBusy] = useState(false);
     const [editingId, setEditingId] = useState(null);
 
     const loadContacts = async () => {
@@ -25,6 +26,8 @@ export default function Contacts() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (busy) return;
+        setBusy(true);
         setError('');
         setSuccess('');
         try {
@@ -42,10 +45,10 @@ export default function Contacts() {
                 setSuccess('Contact added successfully!');
             }
             setName(''); setPhone(''); setRelationship(''); setEditingId(null);
-            loadContacts();
+            await loadContacts();
         } catch (err) {
             setError(err.message);
-        }
+        } finally { setBusy(false); }
     };
 
     const handleEdit = (c) => {
@@ -65,12 +68,14 @@ export default function Contacts() {
     };
 
     const handleDelete = async (id) => {
+        if (busy || !window.confirm('Remove this emergency contact?')) return;
+        setBusy(true);
         try {
             await fetchAPI(`/contacts/${id}`, { method: 'DELETE' });
-            loadContacts();
+            await loadContacts();
         } catch (err) {
             setError(err.message);
-        }
+        } finally { setBusy(false); }
     };
 
     return (
@@ -82,30 +87,30 @@ export default function Contacts() {
                 <h3 style={{ marginBottom: '1rem' }}>{editingId ? "Update Contact" : "Add Contact"}</h3>
                 <form onSubmit={handleSubmit}>
                     <div className="form-group">
-                        <label>Name</label>
-                        <input className="form-control" value={name} onChange={e => setName(e.target.value)} required />
+                        <label htmlFor="contact-name">Name</label>
+                        <input id="contact-name" className="form-control" value={name} onChange={e => setName(e.target.value)} required />
                     </div>
                     <div className="form-group">
-                        <label>Phone Number (10 Digits)</label>
-                        <input
+                        <label htmlFor="contact-phone">Phone number (India 10 digits, or international with +country code)</label>
+                        <input id="contact-phone"
                             className="form-control"
                             type="tel"
-                            pattern="[0-9]{10}"
-                            maxLength="10"
-                            minLength="10"
-                            title="Please enter exactly 10 digits"
+                            pattern="([0-9]{10}|\+[1-9][0-9]{7,14})"
+                            maxLength="16"
+                            minLength="9"
+                            title="Use 10 digits for India or an international number beginning with +"
                             value={phone}
-                            onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
+                            onChange={e => setPhone(e.target.value.replace(/[ ()-]/g, ''))}
                             required
-                            placeholder="e.g. 9876543210"
+                            placeholder="+country code and number"
                         />
                     </div>
                     <div className="form-group">
-                        <label>Relationship</label>
-                        <input className="form-control" value={relationship} onChange={e => setRelationship(e.target.value)} placeholder="parent, spouse, friend..." />
+                        <label htmlFor="contact-relationship">Relationship</label>
+                        <input id="contact-relationship" className="form-control" value={relationship} onChange={e => setRelationship(e.target.value)} placeholder="parent, spouse, friend..." />
                     </div>
                     <div style={{ display: 'flex', gap: '10px' }}>
-                        <button type="submit" className="btn btn-primary">{editingId ? "Update Contact" : "Add Contact"}</button>
+                        <button disabled={busy} type="submit" className="btn btn-primary">{editingId ? "Update Contact" : "Add Contact"}</button>
                         {editingId && (
                             <button type="button" onClick={cancelEdit} className="btn btn-outline">Cancel</button>
                         )}
@@ -127,7 +132,7 @@ export default function Contacts() {
                             <button onClick={() => handleEdit(c)} style={{ background: 'none', border: 'none', color: 'var(--text-light)', cursor: 'pointer', fontWeight: 700, fontSize: '0.9rem' }}>
                                 Edit
                             </button>
-                            <button onClick={() => handleDelete(c._id)} style={{ background: 'none', border: 'none', color: 'var(--primary-red)', cursor: 'pointer', fontWeight: 700, fontSize: '0.9rem' }}>
+                            <button disabled={busy} onClick={() => handleDelete(c._id)} style={{ background: 'none', border: 'none', color: 'var(--primary-red)', cursor: 'pointer', fontWeight: 700, fontSize: '0.9rem' }}>
                                 Delete
                             </button>
                         </div>

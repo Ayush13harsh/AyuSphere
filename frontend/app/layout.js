@@ -1,22 +1,19 @@
-import './globals.css';
-import { AuthProvider } from './contexts/AuthContext';
-import { Inter } from 'next/font/google';
-
-const inter = Inter({ subsets: ['latin'] });
+import "./globals.css";
+import InstallSupport from "./components/InstallSupport";
+import { AuthProvider } from "./contexts/AuthContext";
 
 export const metadata = {
-  title: 'AyuSphere - Emergency Health System',
-  description: 'Real-time emergency health alert system with SOS, hospital finder, and emergency contacts.',
+  title: "AyuSphere | Personal health workspace",
+  description:
+    "Find hospitals, manage personal medical information, and share location alerts with saved contacts.",
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body className={inter.className}>
-        <div className="bg-glow"></div>
-        <AuthProvider>
-          {children}
-        </AuthProvider>
+      <body>
+        <InstallSupport />
+        <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
   );
