@@ -33,3 +33,17 @@ npm-debug.log*
 *.tgz
 .vercel
 .env.vercel
+
+# Local release credentials and transient artifacts
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pem
+*.aab
+*.apk
+.gradle/
+local.properties
+.pytest_cache/
+.venv/
