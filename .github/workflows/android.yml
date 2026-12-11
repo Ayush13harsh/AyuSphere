@@ -21,8 +21,8 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       - uses: android-actions/setup-android@v3
-      - name: Install target Android SDK
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
       - name: Test, lint and build
         working-directory: android
         run: ./gradlew --no-daemon testDebugUnitTest lintRelease assembleDebug bundleRelease
