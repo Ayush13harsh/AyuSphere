@@ -9,13 +9,11 @@
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@react-three/fiber": "^9.8.2",
     "framer-motion": "^15.0.3",
     "leaflet": "^1.9.4",
     "next": "^16.1.6",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-leaflet": "^5.0.0",
-    "three": "^0.187.0"
+    "react-leaflet": "^5.0.0"
   }
 }

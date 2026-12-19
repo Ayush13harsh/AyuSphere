@@ -4,7 +4,7 @@ import { useAuth } from "./contexts/AuthContext";
 import Link from "next/link";
 import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
 import { Brand, Icon } from "./components/CareIcon";
-import OrbStage from "./components/OrbStage";
+import HeartStage from "./components/HeartStage";
 import { Reveal, Stagger, Tilt } from "./components/Motion";
 import { useSearchParams } from "next/navigation";
 import { applyTheme, useTheme } from "./components/useTheme";
@@ -254,7 +254,7 @@ function HomeContent() {
               </motion.a>
             </div>
             <div className="hero-visual">
-              <OrbStage className="hero-orb" label="A glowing sphere with a heartbeat pulse, circled by orbit rings" />
+              <HeartStage />
               {[
                 ["id", "Medical ID", "/medical-id", "chip-a"],
                 ["map", "Nearby care", "/hospitals", "chip-b"],

@@ -114,9 +114,9 @@ export function Brand() {
   return (
     <span className="brand">
       <svg width="34" height="34" aria-hidden="true" viewBox="0 0 40 40">
-        <defs><linearGradient id="ayu-g" x1="0" y1="0" x2="40" y2="40"><stop offset="0" stopColor="#4f6bff" /><stop offset="1" stopColor="#8b5cf6" /></linearGradient></defs>
+        <defs><linearGradient id="ayu-g" x1="0" y1="0" x2="40" y2="40"><stop offset="0" stopColor="#e11d48" /><stop offset="1" stopColor="#881337" /></linearGradient></defs>
         <rect width="40" height="40" rx="12" fill="url(#ayu-g)" />
-        <g fill="none" stroke="#e6ebff" strokeWidth="2.1">
+        <g fill="none" stroke="#fff1f2" strokeWidth="2.1">
           <ellipse
             cx="20"
             cy="20"
@@ -132,7 +132,7 @@ export function Brand() {
             transform="rotate(-44 20 20)"
           />
         </g>
-        <circle cx="20" cy="20" r="2.45" fill="#7ee7ff" />
+        <circle cx="20" cy="20" r="2.45" fill="#f1d7a6" />
       </svg>
       AyuSphere
     </span>
