@@ -14,6 +14,10 @@ const PALETTES = {
   gauge: ["#fcd34d", "#f97316"],
   chat: ["#a5b4fc", "#8b5cf6"],
   chart: ["#fda4af", "#fb7185"],
+  alert: ["#fca5a5", "#ef4444"],
+  notes: ["#fde68a", "#f59e0b"],
+  devices: ["#93c5fd", "#6366f1"],
+  theme: ["#fcd34d", "#a78bfa"],
   shield: ["#fda4af", "#e11d48"],
   pin: ["#5eead4", "#38bdf8"],
 };
@@ -99,6 +103,52 @@ function Scene({ name, g, s }) {
           <rect className="ai-bar b2" x="28.5" y="22" width="7" height="24" rx="2" fill={`url(#${g})`} />
           <rect className="ai-bar b3" x="41" y="16" width="7" height="30" rx="2" fill={`url(#${g})`} />
           <path className="ai-draw" d="M15 28l12-8 10 5 12-10" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      );
+    case "alert":
+      return (
+        <>
+          <circle className="ai-ripple" cx="32" cy="30" r="20" fill="none" stroke={`url(#${s})`} strokeWidth="2" />
+          <circle className="ai-ripple r2" cx="32" cy="30" r="20" fill="none" stroke={`url(#${s})`} strokeWidth="2" />
+          <path d="M32 12c-6.6 0-11 4.9-11 10.8 0 7.4 11 17.6 11 17.6s11-10.2 11-17.6C43 16.9 38.6 12 32 12Z" fill={`url(#${g})`} />
+          <path d="M32 12c-6.6 0-11 4.9-11 10.8 0 7.4 11 17.6 11 17.6s11-10.2 11-17.6C43 16.9 38.6 12 32 12Z" fill="url(#gloss)" />
+          <path d="M32 18v6m0 4v.5" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+          <rect x="22" y="46" width="20" height="4" rx="2" fill={`url(#${s})`} opacity=".6" />
+        </>
+      );
+    case "notes":
+      return (
+        <>
+          <rect x="14" y="12" width="36" height="42" rx="6" fill={`url(#${g})`} />
+          <rect x="14" y="12" width="36" height="42" rx="6" fill="url(#gloss)" />
+          <rect x="24" y="8" width="16" height="8" rx="3" fill={`url(#${s})`} />
+          <path className="ai-draw" d="M21 27h22M21 35h22M21 43h14" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
+        </>
+      );
+    case "devices":
+      return (
+        <>
+          <rect x="8" y="14" width="38" height="26" rx="4" fill={`url(#${s})`} opacity=".7" />
+          <rect x="12" y="18" width="30" height="18" rx="2" fill="#fff" opacity=".2" />
+          <path d="M4 44h46" stroke={`url(#${s})`} strokeWidth="4" strokeLinecap="round" />
+          <g className="ai-float">
+            <rect x="38" y="24" width="18" height="30" rx="4" fill={`url(#${g})`} />
+            <rect x="38" y="24" width="18" height="30" rx="4" fill="url(#gloss)" />
+            <circle cx="47" cy="49" r="1.6" fill="#fff" />
+          </g>
+        </>
+      );
+    case "theme":
+      return (
+        <>
+          <g className="ai-spin-slow" style={{ transformOrigin: "26px 30px" }}>
+            {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
+              <path key={a} d="M26 12v4" stroke={`url(#${g})`} strokeWidth="3" strokeLinecap="round" transform={`rotate(${a} 26 30)`} />
+            ))}
+          </g>
+          <circle cx="26" cy="30" r="10" fill={`url(#${g})`} />
+          <path d="M50 38a13 13 0 1 1-12-18 10 10 0 0 0 12 18Z" fill={`url(#${s})`} />
+          <path d="M50 38a13 13 0 1 1-12-18 10 10 0 0 0 12 18Z" fill="url(#gloss)" />
         </>
       );
     case "shield":

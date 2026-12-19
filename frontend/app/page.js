@@ -24,7 +24,16 @@ const steps = [
   ["Find care fast", "Search a city or share your location to see hospitals on a live map.", "map"],
   ["Reach your people", "Confirm one alert and your saved contacts get your location by SMS.", "people"],
 ];
-const ticker = ["Medical ID", "Trusted contacts", "Hospital map", "Location alerts", "Symptom checker", "Visit notes", "Works on phone and web", "Dark and light themes"];
+const ticker = [
+  { label: "Medical ID", icon: "id", path: "/medical-id" },
+  { label: "Trusted contacts", icon: "people", path: "/contacts" },
+  { label: "Hospital map", icon: "map", path: "/hospitals" },
+  { label: "Location alerts", icon: "alert", path: "/dashboard" },
+  { label: "Symptom checker", icon: "symptom", path: "/symptom-checker" },
+  { label: "Visit notes", icon: "notes", path: "/risk-assessment" },
+  { label: "Works on phone and web", icon: "devices", href: "#how" },
+  { label: "Dark and light themes", icon: "theme", action: "theme" },
+];
 const headline = ["Care", "starts"];
 
 function HomeContent() {
@@ -279,15 +288,42 @@ function HomeContent() {
           </a>
         </section>
 
-        <div className="ticker" aria-hidden="true">
+        <nav className="ticker" aria-label="AyuSphere features">
           <div className="ticker-track">
-            {[...ticker, ...ticker].map((item, i) => (
-              <span key={i}>
-                <i /> {item}
-              </span>
-            ))}
+            {[0, 1].map((copy) =>
+              ticker.map((item) => {
+                const hidden = copy === 1;
+                const common = {
+                  key: copy + item.label,
+                  className: "tick-chip",
+                  "aria-hidden": hidden || undefined,
+                  tabIndex: hidden ? -1 : undefined,
+                };
+                const inner = (
+                  <>
+                    <AnimatedIcon name={item.icon} size={30} className="tick-art" />
+                    <span>{item.label}</span>
+                  </>
+                );
+                if (item.action === "theme")
+                  return (
+                    <button
+                      type="button"
+                      {...common}
+                      onClick={() => applyTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light")}
+                    >
+                      {inner}
+                    </button>
+                  );
+                return (
+                  <a {...common} href={item.href || "#access"} onClick={item.path ? () => choose(item.path) : undefined}>
+                    {inner}
+                  </a>
+                );
+              })
+            )}
           </div>
-        </div>
+        </nav>
 
         <section className="landing-section tools-section" id="care-tools" aria-labelledby="tools-title">
           <Parallax glow speed={0.1} className="section-glow" />

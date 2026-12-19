@@ -283,10 +283,9 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 .scroll-cue span { position: absolute; left: 50%; top: 8px; width: 4px; height: 8px; border-radius: 2px; background: var(--accent); transform: translateX(-50%); animation: cue 1.8s var(--ease) infinite; }
 @keyframes cue { 0% { opacity: 0; transform: translate(-50%, 0); } 40% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, 14px); } }
 
-.ticker { overflow: hidden; border-block: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 60%, transparent); padding: 1rem 0; mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
-.ticker-track { display: flex; gap: 2.5rem; width: max-content; animation: marquee 38s linear infinite; }
-.ticker-track span { display: inline-flex; align-items: center; gap: 0.7rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
-.ticker-track i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.ticker { overflow: hidden; border-block: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 60%, transparent); padding: 1.1rem 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.ticker-track { display: flex; gap: 1rem; width: max-content; padding: 0.5rem 0.5rem; animation: marquee 46s linear infinite; }
+.ticker:hover .ticker-track, .ticker:focus-within .ticker-track { animation-play-state: paused; }
 @keyframes marquee { to { transform: translateX(-50%); } }
 
 .landing-section { width: min(calc(100% - 2.5rem), var(--max)); margin: 0 auto; padding: clamp(4rem, 9vw, 7rem) 0 0; }
@@ -742,3 +741,28 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 @keyframes sat-glow { 0%, 100% { opacity: 0.45; transform: scale(0.94); } 50% { opacity: 0.85; transform: scale(1.04); } }
 .sat-label { color: #fff; }
 [data-theme="light"] .sat-label { color: var(--ink); }
+
+/* Feature strip: each item is a clickable glass chip with its own colour. */
+.tick-chip { position: relative; display: inline-flex; align-items: center; gap: 0.7rem; padding: 0.4rem 1.2rem 0.4rem 0.4rem; border-radius: 999px; white-space: nowrap; cursor: pointer;
+  font: inherit; font-weight: 700; font-size: 1rem; color: var(--ink); text-decoration: none;
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03)), color-mix(in srgb, var(--chip-c, var(--accent)) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--chip-c, var(--accent)) 38%, rgba(255, 255, 255, 0.12));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 24px -16px color-mix(in srgb, var(--chip-c, var(--accent)) 80%, transparent);
+  backdrop-filter: blur(12px) saturate(170%); -webkit-backdrop-filter: blur(12px) saturate(170%);
+  transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease), border-color 0.25s; }
+.tick-chip .tick-art { padding: 3px; border-radius: 999px; box-shadow: none; }
+.tick-chip:nth-child(8n+1) { --chip-c: #ff6b81; }
+.tick-chip:nth-child(8n+2) { --chip-c: #c084fc; }
+.tick-chip:nth-child(8n+3) { --chip-c: #38bdf8; }
+.tick-chip:nth-child(8n+4) { --chip-c: #f87171; }
+.tick-chip:nth-child(8n+5) { --chip-c: #fb923c; }
+.tick-chip:nth-child(8n+6) { --chip-c: #fbbf24; }
+.tick-chip:nth-child(8n+7) { --chip-c: #818cf8; }
+.tick-chip:nth-child(8n+8) { --chip-c: #a78bfa; }
+.tick-chip:hover, .tick-chip:focus-visible { transform: translateY(-4px) scale(1.04); border-color: color-mix(in srgb, var(--chip-c) 70%, transparent); outline: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 0 1px color-mix(in srgb, var(--chip-c) 40%, transparent), 0 16px 34px -12px color-mix(in srgb, var(--chip-c) 85%, transparent); }
+.tick-chip:active { transform: scale(0.97); }
+[data-theme="light"] .tick-chip { background: linear-gradient(150deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.5)), color-mix(in srgb, var(--chip-c, var(--accent)) 12%, transparent); }
+.ai-ripple.r2 { animation-delay: -1.4s; }
+.ai-spin-slow { animation: spin 14s linear infinite; }
+@media (max-width: 640px) { .tick-chip { font-size: 0.9rem; } .ticker-track { animation-duration: 36s; } }
