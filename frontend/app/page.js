@@ -1,33 +1,42 @@
 "use client";
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useAuth } from "./contexts/AuthContext";
 import Link from "next/link";
-import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { Brand, Icon } from "./components/CareIcon";
 import HeartStage from "./components/HeartStage";
-import { Reveal, Stagger, Tilt } from "./components/Motion";
+import { Parallax, Reveal, ScrollProgress, Stagger, Tilt } from "./components/Motion";
+import AnimatedIcon from "./components/AnimatedIcon";
 import { useSearchParams } from "next/navigation";
 import { applyTheme, useTheme } from "./components/useTheme";
 import { API_URL, fetchWithRetry, getNetworkErrorMessage } from "./lib/api";
 
 const tools = [
-  { icon: "id", tone: "blue", title: "Medical ID", detail: "Allergies, medicines and conditions on a card you can show a clinician in seconds.", path: "/medical-id" },
-  { icon: "people", tone: "coral", title: "Trusted contacts", detail: "Keep the right numbers close and choose when to text them your location.", path: "/contacts" },
-  { icon: "map", tone: "sky", title: "Hospital map", detail: "Find nearby facilities, get directions and call a listed number before you travel.", path: "/hospitals" },
-  { icon: "pin", tone: "violet", title: "Symptom checker", detail: "Turn what you feel into a clear visit summary and the right department.", path: "/symptom-checker" },
-  { icon: "notes", tone: "amber", title: "Measurement review", detail: "Check blood pressure ranges and BMI against trusted references.", path: "/risk-assessment" },
-  { icon: "guide", tone: "sky", title: "Health chat", detail: "Ask how to find care or use your workspace, any time.", path: "/chatbot" },
+  { art: "id", icon: "id", tone: "blue", title: "Medical ID", detail: "Allergies, medicines and conditions on a card you can show a clinician in seconds.", path: "/medical-id" },
+  { art: "people", icon: "people", tone: "coral", title: "Trusted contacts", detail: "Keep the right numbers close and choose when to text them your location.", path: "/contacts" },
+  { art: "map", icon: "map", tone: "sky", title: "Hospital map", detail: "Find nearby facilities, get directions and call a listed number before you travel.", path: "/hospitals" },
+  { art: "symptom", icon: "pin", tone: "violet", title: "Symptom checker", detail: "Turn what you feel into a clear visit summary and the right department.", path: "/symptom-checker" },
+  { art: "gauge", icon: "notes", tone: "amber", title: "Measurement review", detail: "Check blood pressure ranges and BMI against trusted references.", path: "/risk-assessment" },
+  { art: "chat", icon: "guide", tone: "sky", title: "Health chat", detail: "Ask how to find care or use your workspace, any time.", path: "/chatbot" },
 ];
 const steps = [
-  ["Save what matters", "Add your blood type, allergies, medicines and the people to call."],
-  ["Find care fast", "Search a city or share your location to see hospitals on a live map."],
-  ["Reach your people", "Confirm one alert and your saved contacts get your location by SMS."],
+  ["Save what matters", "Add your blood type, allergies, medicines and the people to call.", "shield"],
+  ["Find care fast", "Search a city or share your location to see hospitals on a live map.", "map"],
+  ["Reach your people", "Confirm one alert and your saved contacts get your location by SMS.", "people"],
 ];
 const ticker = ["Medical ID", "Trusted contacts", "Hospital map", "Location alerts", "Symptom checker", "Visit notes", "Works on phone and web", "Dark and light themes"];
 const headline = ["Care", "starts"];
 
 function HomeContent() {
   const searchParams = useSearchParams();
+  const heroRef = useRef(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress: heroP } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
+  const heartY = useTransform(heroP, [0, 1], [0, 160]);
+  const heartScale = useTransform(heroP, [0, 1], [1, 0.84]);
+  const heartTurn = useTransform(heroP, [0, 1], [0, 14]);
+  const copyY = useTransform(heroP, [0, 1], [0, -90]);
+  const copyFade = useTransform(heroP, [0, 0.8], [1, 0.15]);
   const initialMode =
     searchParams.get("mode") === "signup" ? "signup" : "login";
   const [destination, setDestination] = useState("/dashboard");
@@ -213,11 +222,12 @@ function HomeContent() {
       <a className="skip-link" href="#access">
         Skip to sign in
       </a>
+      <ScrollProgress />
       <SiteHeader onSignIn={() => choose("/dashboard")} />
       <main>
-        <section className="landing-hero" aria-labelledby="hero-title">
+        <section ref={heroRef} className="landing-hero" aria-labelledby="hero-title">
           <div className="hero-inner">
-            <div className="hero-copy">
+            <motion.div className="hero-copy" style={reduce ? undefined : { y: copyY, opacity: copyFade }}>
               <motion.p className="hero-label" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
                 <span className="live-dot" aria-hidden="true" /> Personal health workspace
               </motion.p>
@@ -252,12 +262,12 @@ function HomeContent() {
                   <small>No account needed · India</small>
                 </span>
               </motion.a>
-            </div>
-            <div className="hero-visual">
+            </motion.div>
+            <motion.div className="hero-visual" style={reduce ? undefined : { y: heartY, scale: heartScale, rotateX: heartTurn, transformPerspective: 1200 }}>
               <HeartStage />
               {[
                 ["id", "Medical ID", "/medical-id", "chip-a"],
-                ["map", "Nearby care", "/hospitals", "chip-b"],
+                ["pin", "Nearby care", "/hospitals", "chip-b"],
                 ["people", "Trusted contacts", "/contacts", "chip-c"],
               ].map(([icon, text, path, pos], i) => (
                 <motion.a
@@ -269,10 +279,10 @@ function HomeContent() {
                   animate={{ opacity: 1, scale: 1, y: [0, -8, 0] }}
                   transition={{ opacity: { delay: 1 + i * 0.15 }, scale: { delay: 1 + i * 0.15 }, y: { duration: 4 + i, repeat: Infinity, ease: "easeInOut" } }}
                 >
-                  <Icon name={icon} size={16} /> {text}
+                  <AnimatedIcon name={icon} size={30} className="chip-art" /> {text}
                 </motion.a>
               ))}
-            </div>
+            </motion.div>
           </div>
           <a href="#care-tools" className="scroll-cue" aria-label="Scroll to care tools">
             <span />
@@ -290,6 +300,8 @@ function HomeContent() {
         </div>
 
         <section className="landing-section tools-section" id="care-tools" aria-labelledby="tools-title">
+          <Parallax speed={0.45} className="depth-blob b1" />
+          <Parallax speed={-0.35} className="depth-blob b2" />
           <Reveal className="section-heading">
             <p className="eyebrow">Everything in one place</p>
             <h2 id="tools-title">
@@ -299,9 +311,7 @@ function HomeContent() {
           <Stagger className="feature-grid">
             {tools.map((item) => (
               <Tilt as="a" href="#access" className={"feature tone-" + item.tone} key={item.path} onClick={() => choose(item.path)}>
-                <span className="feature-icon">
-                  <Icon name={item.icon} size={26} />
-                </span>
+                <AnimatedIcon name={item.art} className="feature-art" />
                 <h3>{item.title}</h3>
                 <p>{item.detail}</p>
                 <span className="feature-go">
@@ -478,6 +488,8 @@ function HowItWorks() {
   const fill = useTransform(scrollYProgress, [0.25, 0.7], ["0%", "100%"]);
   return (
     <section className="landing-section how-section" id="how" aria-labelledby="how-title">
+      <Parallax speed={0.5} className="depth-blob b3" />
+      <Parallax speed={-0.3} className="depth-blob b4" />
       <Reveal className="section-heading">
         <p className="eyebrow">How it works</p>
         <h2 id="how-title">
@@ -488,12 +500,15 @@ function HowItWorks() {
         <div className="how-line" aria-hidden="true">
           <motion.i style={{ width: fill }} />
         </div>
-        {steps.map(([title, text], i) => (
-          <Reveal key={title} className="how-step" delay={i * 0.12}>
-            <span className="how-num">0{i + 1}</span>
+        {steps.map(([title, text, art], i) => (
+          <Tilt key={title} className="how-step" standalone delay={i * 0.12} max={8}>
+            <div className="how-top">
+              <span className="how-num">0{i + 1}</span>
+              <AnimatedIcon name={art} size={52} className="how-art" />
+            </div>
             <h3>{title}</h3>
             <p>{text}</p>
-          </Reveal>
+          </Tilt>
         ))}
       </div>
     </section>
