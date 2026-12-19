@@ -267,7 +267,7 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 .orb-ready .orb-canvas { opacity: 1; }
 .orb-fallback { position: absolute; inset: 12%; display: grid; place-items: center; transition: opacity 1s; }
 .orb-ready .orb-fallback { opacity: 0; }
-.orb-fallback span { width: 70%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 80%, #fff) 0%, var(--accent) 22%, #141a5c 60%, transparent 72%); box-shadow: 0 0 120px 10px color-mix(in srgb, var(--accent) 35%, transparent); animation: breathe 0.88s ease-in-out infinite alternate; }
+.orb-fallback span { width: 70%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #ffffff 0%, #9fb0ff 12%, var(--grad-a) 34%, var(--grad-b) 62%, #1b145e 100%); box-shadow: 0 0 120px 10px color-mix(in srgb, var(--accent) 35%, transparent); animation: breathe 0.88s ease-in-out infinite alternate; }
 @keyframes breathe { to { transform: scale(1.04); } }
 .hero-orb::before { content: ""; position: absolute; inset: 18%; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 28%, transparent), transparent 65%); filter: blur(30px); }
 .float-chip { position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.55rem 0.95rem; border-radius: 999px; background: var(--panel); border: 1px solid var(--line-strong); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: var(--ink); font-size: 0.88rem; font-weight: 650; text-decoration: none; box-shadow: var(--shadow); }
@@ -336,7 +336,7 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 .owner-links a:hover { color: var(--accent); }
 
 .loading-screen { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 1rem; color: var(--muted); text-align: center; padding: 2rem; }
-.loader-orb { width: 72px; height: 72px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0%, var(--accent) 30%, #141a5c 75%); box-shadow: 0 0 60px color-mix(in srgb, var(--accent) 50%, transparent); animation: breathe 0.88s ease-in-out infinite alternate; }
+.loader-orb { width: 72px; height: 72px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #ffffff 0%, #9fb0ff 12%, var(--grad-a) 34%, var(--grad-b) 62%, #1b145e 100%); box-shadow: 0 0 60px color-mix(in srgb, var(--accent) 50%, transparent); animation: breathe 0.88s ease-in-out infinite alternate; }
 
 /* ---------- Workspace ---------- */
 .workspace { min-height: 100vh; }
