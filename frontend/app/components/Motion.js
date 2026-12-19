@@ -37,8 +37,8 @@ export const stagger = {
 };
 // Cards rise out of the page and swing up into place.
 export const rise = {
-  hidden: { opacity: 0, y: 70, rotateX: 22, scale: 0.94 },
-  show: { opacity: 1, y: 0, rotateX: 0, scale: 1, transition: { duration: 1, ease } },
+  hidden: { opacity: 0, y: 70, rotateX: 22, scale: 0.94, filter: "brightness(0.35) blur(6px)" },
+  show: { opacity: 1, y: 0, rotateX: 0, scale: 1, filter: "brightness(1) blur(0px)", transition: { duration: 1.1, ease }, transitionEnd: { filter: "none" } },
 };
 
 export function Stagger({ as = "div", children, className, ...rest }) {
@@ -105,17 +105,38 @@ export function ScrollProgress() {
   return <motion.div className="scroll-progress" style={{ scaleX }} aria-hidden="true" />;
 }
 
-// Moves its children at a different speed from the page, for depth.
-export function Parallax({ speed = 0.2, children, className, style }) {
+// Moves at a different speed from the page, for depth. With `glow`, it also
+// brightens as its section reaches the middle of the screen and dims after.
+export function Parallax({ speed = 0.2, glow = false, children, className, style }) {
   const ref = useRef(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
   const yv = useTransform(scrollYProgress, [0, 1], [speed * 200, speed * -200]);
+  const op = useTransform(scrollYProgress, [0, 0.35, 0.65, 1], [0.15, 1, 1, 0.15]);
+  const sc = useTransform(scrollYProgress, [0, 0.5, 1], [0.85, 1.08, 0.9]);
   return (
-    <motion.div ref={ref} className={className} style={{ ...style, y: reduce ? 0 : yv }}>
+    <motion.div
+      ref={ref}
+      className={className}
+      style={{ ...style, ...(reduce ? {} : { y: yv }), ...(glow && !reduce ? { opacity: op, scale: sc } : {}) }}
+    >
       {children}
     </motion.div>
   );
+}
+
+// A fixed wash of light behind the whole page whose colours shift as you
+// scroll from section to section: crimson, then peach, violet and teal.
+export function ScrollAtmosphere() {
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const a = useTransform(scrollYProgress, [0, 0.3, 0.6, 1], ["rgba(225,29,72,0.22)", "rgba(246,167,127,0.2)", "rgba(139,92,246,0.2)", "rgba(45,212,191,0.14)"]);
+  const b = useTransform(scrollYProgress, [0, 0.3, 0.6, 1], ["rgba(246,167,127,0.12)", "rgba(139,92,246,0.16)", "rgba(225,29,72,0.18)", "rgba(246,167,127,0.16)"]);
+  const x = useTransform(scrollYProgress, [0, 1], ["20%", "80%"]);
+  const y = useTransform(scrollYProgress, [0, 1], ["10%", "90%"]);
+  const bg = useTransform([a, b, x, y], ([ca, cb, px, py]) => `radial-gradient(60vmax 50vmax at ${px} ${py}, ${ca}, transparent 70%), radial-gradient(50vmax 40vmax at calc(100% - ${px}) calc(100% - ${py}), ${cb}, transparent 70%)`);
+  if (reduce) return null;
+  return <motion.div className="scroll-atmosphere" style={{ background: bg }} aria-hidden="true" />;
 }
 
 export { motion };

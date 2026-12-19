@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { Brand, Icon } from "./components/CareIcon";
 import HeartStage from "./components/HeartStage";
-import { Parallax, Reveal, ScrollProgress, Stagger, Tilt } from "./components/Motion";
+import { Parallax, Reveal, ScrollAtmosphere, ScrollProgress, Stagger, Tilt } from "./components/Motion";
 import AnimatedIcon from "./components/AnimatedIcon";
 import { useSearchParams } from "next/navigation";
 import { applyTheme, useTheme } from "./components/useTheme";
@@ -222,6 +222,7 @@ function HomeContent() {
       <a className="skip-link" href="#access">
         Skip to sign in
       </a>
+      <ScrollAtmosphere />
       <ScrollProgress />
       <SiteHeader onSignIn={() => choose("/dashboard")} />
       <main>
@@ -300,12 +301,15 @@ function HomeContent() {
         </div>
 
         <section className="landing-section tools-section" id="care-tools" aria-labelledby="tools-title">
-          <Parallax speed={0.45} className="depth-blob b1" />
-          <Parallax speed={-0.35} className="depth-blob b2" />
+          <Parallax glow speed={0.1} className="section-glow" />
+          <Parallax glow speed={0.35} className="glow-field f1" />
+          <Parallax glow speed={-0.25} className="glow-field f2" />
+          <Parallax glow speed={0.2} className="glow-field f3" />
+          <Parallax glow speed={-0.4} className="glow-field f4" />
           <Reveal className="section-heading">
             <p className="eyebrow">Everything in one place</p>
             <h2 id="tools-title">
-              Your care tools, <em>ready when you are.</em>
+              Your care tools, <em className="headline-shine">ready when you are.</em>
             </h2>
           </Reveal>
           <Stagger className="feature-grid">
@@ -325,6 +329,8 @@ function HomeContent() {
         <HowItWorks />
 
         <section id="access" tabIndex="-1" className="landing-section access-section" aria-labelledby="access-title">
+          <Parallax glow speed={0.25} className="glow-field f1" />
+          <Parallax glow speed={-0.2} className="glow-field f3" />
           <Reveal className="access-intro">
             <span className="eyebrow">
               <Icon name="lock" size={15} /> Account access
@@ -488,12 +494,13 @@ function HowItWorks() {
   const fill = useTransform(scrollYProgress, [0.25, 0.7], ["0%", "100%"]);
   return (
     <section className="landing-section how-section" id="how" aria-labelledby="how-title">
-      <Parallax speed={0.5} className="depth-blob b3" />
-      <Parallax speed={-0.3} className="depth-blob b4" />
+      <Parallax glow speed={0.1} className="section-glow" />
+      <Parallax glow speed={0.3} className="glow-field f2" />
+      <Parallax glow speed={-0.3} className="glow-field f3" />
       <Reveal className="section-heading">
         <p className="eyebrow">How it works</p>
         <h2 id="how-title">
-          Three steps, <em>set up once.</em>
+          Three steps, <em className="headline-shine">set up once.</em>
         </h2>
       </Reveal>
       <div className="how-steps">
