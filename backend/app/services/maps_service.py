@@ -37,6 +37,27 @@ def coordinates(lat, lng):
     return point if -90 <= point[0] <= 90 and -180 <= point[1] <= 180 else None
 
 
+# Few OpenStreetMap entries list a speciality, so a department search ranks the facilities
+# that name it first and still shows every nearby hospital and clinic.
+SPECIALTY_TERMS = {
+    "dermatology": ("dermatolog", "skin"), "ophthalmology": ("ophthalmolog", r"eyes?\b", "netra", "vision"),
+    "dentist": ("dent", "tooth"), "ent": (r"e\.?n\.?t\b", "otolaryngolog", r"ear\b"),
+    "orthopedics": ("orthop", "bone", "joint"), "gastroenterology": ("gastro", "digest"),
+    "neurology": ("neuro",), "cardiology": ("cardi", "heart"), "pulmonology": ("pulmon", "chest", "lung"),
+    "gynecology": ("gyn", "matern", "women"), "pediatrics": ("paediat", "pediat", "child"),
+}
+GENERAL = {"", "hospital", "general physician", "general practice", "general"}
+
+
+def specialty_match(specialty, name, tags):
+    key = (specialty or "").strip().casefold()
+    if key in GENERAL:
+        return False
+    text = " ".join((name, tags.get("healthcare:speciality", ""), tags.get("description", ""))).casefold()
+    terms = SPECIALTY_TERMS.get(key, (re.escape(key),))
+    return any(re.search(r"\b" + term, text) for term in terms)
+
+
 class MapsService:
     async def get_nearby_hospitals(self, lat, lng, radius=15000, specialty=None):
         headers = {"User-Agent": "AyuSphere/2 (https://ayu-sphere-jade.vercel.app/privacy)"}
@@ -65,9 +86,9 @@ class MapsService:
             distance = haversine(lat, lng, *point)
             if distance * 1000 <= radius:
                 row.update(lat=point[0], lng=point[1], distance=f"{distance:.1f} km")
-                ranked.append((distance, row))
-        ranked.sort(key=lambda pair: pair[0])
-        return [row for _, row in ranked[:15]]
+                ranked.append((not row.get("specialty_match", False), distance, row))
+        ranked.sort(key=lambda item: item[:2])
+        return [row for *_, row in ranked[:15]]
 
     @staticmethod
     async def google_results(client, lat, lng, radius, specialty):
@@ -106,14 +127,13 @@ class MapsService:
             name = tags.get("name") or tags.get("name:en")
             if not name:
                 continue
-            if specialty and specialty.casefold() not in (name + " " + tags.get("healthcare:speciality", "")).casefold():
-                continue
             loc = entry.get("center", entry)
             address = tags.get("addr:full") or ", ".join(filter(None, (tags.get("addr:housenumber"), tags.get("addr:street"), tags.get("addr:city"))))
             rows.append({
                 "name": name, "address": address or None, "lat": loc.get("lat"), "lng": loc.get("lon"),
                 "phone": listed_phone(tags.get("contact:phone") or tags.get("phone")), "rating": None,
                 "source": "OpenStreetMap", "place_id": f"osm:{entry.get('type')}:{entry.get('id')}",
+                "specialty_match": specialty_match(specialty, name, tags),
             })
         return rows
 

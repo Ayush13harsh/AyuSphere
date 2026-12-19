@@ -12,7 +12,7 @@ from slowapi.middleware import SlowAPIMiddleware
 from app.api import auth, contacts, profile, sos, hospitals, symptoms, chatbot
 from app.core.config import settings
 from app.core.limiter import limiter
-from app.db.mongodb import db
+from app.db.mongodb import StorageUnavailable, db
 
 
 # HTTP clients log complete request URLs at INFO, including directory coordinates and provider keys.
@@ -24,7 +24,8 @@ logging.getLogger("uvicorn.access").disabled = True
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await db.connect()
+    # Start even while storage is down, so the service can report it and recover by itself.
+    await db.ensure()
     try:
         yield
     finally:
@@ -60,8 +61,17 @@ async def invalid_request(request, exc):
 
 
 @app.exception_handler(PyMongoError)
+@app.exception_handler(StorageUnavailable)
 async def unavailable_database(request, exc):
-    return JSONResponse({"detail": "Storage is temporarily unavailable."}, status_code=503)
+    return JSONResponse({"detail": "Storage is temporarily unavailable. Please try again shortly."},
+                        status_code=503, headers={"Retry-After": "30"})
+
+
+@app.middleware("http")
+async def reconnect_storage(request: Request, call_next):
+    if not db.ready and request.url.path.startswith("/api/"):
+        await db.ensure()
+    return await call_next(request)
 
 
 app.include_router(auth.router, prefix="/api/v1/auth", tags=["Accounts"])
@@ -80,5 +90,8 @@ async def root():
 
 @app.get("/health")
 async def health():
+    if not await db.ensure():
+        return JSONResponse({"status": "degraded", "storage": "unavailable", "version": app.version},
+                            status_code=503, headers={"Cache-Control": "no-store"})
     await db.db.command("ping")
     return {"status": "healthy", "storage": "mongodb", "version": app.version, "care_tools": "private-v1"}

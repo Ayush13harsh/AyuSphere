@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import AnimatedIcon from '../components/AnimatedIcon';
 import { useEffect, useRef, useState } from 'react';
 import AppLayout from '../components/AppLayout';
 import EmergencyTools from '../components/EmergencyTools';
@@ -14,10 +15,10 @@ const tools = [
     ['/hospitals', 'map', 'Find hospitals', 'Search a city or use your location.'],
     ['/contacts', 'people', 'Emergency contacts', 'Choose who receives your location alerts.'],
     ['/medical-id', 'id', 'Medical ID', 'View your saved health information.'],
-    ['/analytics', 'pulse', 'Alert analytics', 'Explore trends and recorded contact alerts.'],
-    ['/symptom-checker', 'pin', 'Symptom checker', 'Review symptoms and find a care department.'],
-    ['/risk-assessment', 'notes', 'Risk assessment', 'Review measurements and prepare visit notes.'],
-    ['/chatbot', 'guide', 'Health chat', 'Ask a question or explore the app guide.'],
+    ['/analytics', 'chart', 'Alert analytics', 'Explore trends and recorded contact alerts.'],
+    ['/symptom-checker', 'symptom', 'Symptom checker', 'Review symptoms and find a care department.'],
+    ['/risk-assessment', 'gauge', 'Risk assessment', 'Review measurements and prepare visit notes.'],
+    ['/chatbot', 'chat', 'Health chat', 'Ask a question or explore the app guide.'],
 ];
 // Retain only a random request identifier across a reload or a visit to alert history.
 // The API can then recognize a retry after a lost response. No location is stored here.
@@ -75,7 +76,7 @@ export default function Dashboard() {
             busy.current = false;
         }
     }
-    const tone = ['mint','sky','coral','violet','amber','mint','sky'];
+    const tone = ['sky','coral','blue','violet','violet','amber','sky'];
     return <AppLayout title="AyuSphere">
         <section ref={alertPanel} tabIndex="-1" className="card sos-hero" aria-labelledby="sos-title">
             <div className="sos-copy">
@@ -118,7 +119,7 @@ export default function Dashboard() {
             if (contacts?.length && !busy.current) setState('confirm');
         }}/>
         <h2 className="care-section-title">Your tools</h2>
-        <Stagger className="care-grid">{tools.map(([href,icon,title,detail], i) => <Tilt key={href} className={'tilt-wrap tone-' + tone[i]}><Link href={href} className="card care-tool"><span className="tool-glyph"><Icon name={icon}/></span><div><strong>{title}</strong><span>{detail}</span></div><Icon name="northeast" size={15}/></Link></Tilt>)}</Stagger>
+        <Stagger className="care-grid">{tools.map(([href,icon,title,detail], i) => <Tilt key={href} className={'tilt-wrap tone-' + tone[i]}><Link href={href} className="card care-tool"><AnimatedIcon name={icon} size={40} className="tool-art" /><div><strong>{title}</strong><span>{detail}</span></div><Icon name="northeast" size={15}/></Link></Tilt>)}</Stagger>
     </AppLayout>;
 }
 function initials(name = '') {
