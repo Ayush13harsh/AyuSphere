@@ -40,8 +40,8 @@ import java.util.UUID;
 
 public final class MainActivity extends Activity {
     private static final int LOCATION_REQUEST = 31;
-    private static final int NAVY = Color.rgb(13, 25, 41);
-    private static final int PAPER = Color.rgb(251, 247, 248);
+    private static final int NAVY = Color.rgb(16, 13, 12);
+    private static final int PAPER = Color.rgb(250, 246, 242);
     private WebView web;
     private ScrollView phonePanel;
     private LinearLayout contacts;

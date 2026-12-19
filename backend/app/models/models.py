@@ -1,7 +1,7 @@
 import re
 from typing import Annotated
 from uuid import UUID
-from pydantic import BaseModel, EmailStr, Field, StringConstraints, field_validator
+from pydantic import AfterValidator, BaseModel, EmailStr, Field, StringConstraints, field_validator
 
 
 def validate_password(password):
@@ -10,13 +10,15 @@ def validate_password(password):
     return password
 
 
+# Addresses are compared case-insensitively, so "Ayu@Mail.com" and "ayu@mail.com" are one account.
+Email = Annotated[EmailStr, AfterValidator(lambda value: value.strip().lower())]
 Code = Annotated[str, Field(pattern=r"^[0-9]{6}$")]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 Password = Annotated[str, Field(min_length=8, max_length=256)]
 
 
 class UserCreate(BaseModel):
-    email: EmailStr
+    email: Email
     password: Password
 
     @field_validator("password")
@@ -30,7 +32,7 @@ class VerifySignupRequest(UserCreate):
 
 
 class ForgotPasswordRequest(BaseModel):
-    email: EmailStr
+    email: Email
 
 
 class ResetPasswordRequest(ForgotPasswordRequest):

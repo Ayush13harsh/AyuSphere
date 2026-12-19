@@ -67,6 +67,15 @@ function HomeContent() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
+  // The free API host sleeps when idle, so the first request can take a while.
+  useEffect(() => {
+    if (!loading) { setSlow(false); return; }
+    const timer = window.setTimeout(() => setSlow(true), 6000);
+    return () => window.clearTimeout(timer);
+  }, [loading]);
   const { login } = useAuth();
 
   const parseResponse = async (res) => {
@@ -80,9 +89,16 @@ function HomeContent() {
     }
   };
 
+  const detail = (data, fallback) => {
+    const value = data?.detail;
+    if (Array.isArray(value)) return value.map((item) => item?.msg).filter(Boolean).join(". ") || fallback;
+    return typeof value === "string" && value ? value : fallback;
+  };
+
   const resetState = (mode) => {
     setAuthMode(mode);
     setIsOtpSent(false);
+    setShowPassword(false);
     setError("");
     setSuccess("");
     setOtp("");
@@ -113,7 +129,7 @@ function HomeContent() {
         });
 
         const data = await parseResponse(res);
-        if (!res.ok) throw new Error(data.detail || "Login failed");
+        if (!res.ok) throw new Error(detail(data, "Sign in failed. Please try again."));
 
         login(destination);
       } else if (authMode === "signup") {
@@ -124,14 +140,10 @@ function HomeContent() {
             body: JSON.stringify({ email, password }),
           });
           const data = await parseResponse(res);
-          if (!res.ok) {
-            if (Array.isArray(data.detail))
-              throw new Error(data.detail[0]?.msg || "Signup failed");
-            throw new Error(data.detail || "Signup failed");
-          }
+          if (!res.ok) throw new Error(detail(data, "Could not start sign up."));
 
           setIsOtpSent(true);
-          setSuccess("OTP sent to your email! (Check spam folder too)");
+          setSuccess("We sent a six-digit code to " + email.trim() + ". It can take a minute, so check spam too.");
         } else {
           const res = await fetchWithRetry(`${API_URL}/auth/verify-signup`, {
             method: "POST",
@@ -139,13 +151,9 @@ function HomeContent() {
             body: JSON.stringify({ email, password, otp }),
           });
           const data = await parseResponse(res);
-          if (!res.ok) {
-            if (Array.isArray(data.detail))
-              throw new Error(data.detail[0]?.msg || "Verification failed");
-            throw new Error(data.detail || "Verification failed");
-          }
+          if (!res.ok) throw new Error(detail(data, "Verification failed."));
 
-          setSuccess("Account created and verified!");
+          setSuccess("Account created. Opening your workspace…");
           login(destination);
         }
       } else if (authMode === "forgot") {
@@ -156,13 +164,10 @@ function HomeContent() {
             body: JSON.stringify({ email }),
           });
           const data = await parseResponse(res);
-          if (!res.ok)
-            throw new Error(data.detail || "Failed to send reset email");
+          if (!res.ok) throw new Error(detail(data, "Could not send a reset code."));
 
           setIsOtpSent(true);
-          setSuccess(
-            "If the account exists, an OTP has been sent to your email.",
-          );
+          setSuccess("If an account uses " + email.trim() + ", a six-digit code is on its way.");
         } else {
           const res = await fetchWithRetry(`${API_URL}/auth/reset-password`, {
             method: "POST",
@@ -170,13 +175,9 @@ function HomeContent() {
             body: JSON.stringify({ email, otp, new_password: newPassword }),
           });
           const data = await parseResponse(res);
-          if (!res.ok) {
-            if (Array.isArray(data.detail))
-              throw new Error(data.detail[0]?.msg || "Password reset failed");
-            throw new Error(data.detail || "Password reset failed");
-          }
+          if (!res.ok) throw new Error(detail(data, "Password reset failed."));
 
-          setSuccess("Password updated successfully! Please login.");
+          setSuccess("Password updated. Sign in with your new password.");
           setTimeout(() => resetState("login"), 2000);
         }
       }
@@ -218,6 +219,29 @@ function HomeContent() {
       : signup
         ? "Continue"
         : "Send reset code";
+  async function resendCode() {
+    if (loading) return;
+    setLoading(true); setError(""); setSuccess("");
+    try {
+      const signupFlow = authMode === "signup";
+      const res = await fetchWithRetry(`${API_URL}/auth/${signupFlow ? "signup" : "forgot-password"}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(signupFlow ? { email, password } : { email }),
+      });
+      const data = await parseResponse(res);
+      if (!res.ok) throw new Error(detail(data, "Could not send a new code."));
+      setOtp("");
+      setSuccess("A new code is on its way to " + email.trim() + ".");
+    } catch (err) {
+      setError(err instanceof TypeError ? getNetworkErrorMessage(err) : err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+  function changeEmail() {
+    setIsOtpSent(false); setOtp(""); setError(""); setSuccess("");
+  }
   function choose(path) {
     setDestination(path);
     if (authMode !== "login") resetState("login");
@@ -418,19 +442,35 @@ function HomeContent() {
                       </button>
                     )}
                   </div>
-                  <input id="auth-password" type="password" className="form-control" required minLength={loginMode ? 1 : 8} autoComplete={loginMode ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <div className="pw-field">
+                    <input id="auth-password" type={showPassword ? "text" : "password"} className="form-control" required minLength={loginMode ? 1 : 8} autoComplete={loginMode ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
+                    <button type="button" className="pw-toggle" aria-controls="auth-password" aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>
+                      {showPassword ? "Hide" : "Show"}
+                    </button>
+                  </div>
                 </div>
               )}
               {isOtpSent && !loginMode && (
                 <div className="form-group">
                   <label htmlFor="auth-code">Verification code</label>
-                  <input id="auth-code" className="form-control otp-input" value={otp} onChange={(e) => setOtp(e.target.value)} required maxLength={6} minLength={6} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" placeholder="••••••" />
+                  <input id="auth-code" className="form-control otp-input" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} required maxLength={6} minLength={6} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" placeholder="••••••" />
+                </div>
+              )}
+              {isOtpSent && !loginMode && (
+                <div className="code-actions">
+                  <button type="button" className="text-button" disabled={loading} onClick={resendCode}>Send a new code</button>
+                  <button type="button" className="text-button" disabled={loading} onClick={changeEmail}>Change email</button>
                 </div>
               )}
               {isOtpSent && authMode === "forgot" && (
                 <div className="form-group">
                   <label htmlFor="auth-new">New password</label>
-                  <input id="auth-new" className="form-control" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={8} />
+                  <div className="pw-field">
+                    <input id="auth-new" className="form-control" type={showPassword ? "text" : "password"} autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={8} />
+                    <button type="button" className="pw-toggle" aria-controls="auth-new" aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>
+                      {showPassword ? "Hide" : "Show"}
+                    </button>
+                  </div>
                 </div>
               )}
               {((signup && !isOtpSent) || (authMode === "forgot" && isOtpSent)) && (
@@ -441,6 +481,9 @@ function HomeContent() {
                 {loading ? "Please wait…" : label}
                 {!loading && <Icon name="arrow" size={17} />}
               </motion.button>
+              {slow && (
+                <p className="field-help" role="status">Waking up the secure service. The first request can take up to a minute.</p>
+              )}
             </form>
             {(authMode === "forgot" || isOtpSent) && (
               <button type="button" className="text-button auth-switch" onClick={() => resetState("login")}>

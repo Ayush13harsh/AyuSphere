@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 from starlette.concurrency import run_in_threadpool
 
@@ -15,6 +16,10 @@ from app.models.models import ForgotPasswordRequest, ResetPasswordRequest, Token
 from app.services.email_service import send_otp_email
 
 router = APIRouter()
+MAX_FAILED_LOGINS = 8
+LOCKOUT = timedelta(minutes=15)
+# Spend the same bcrypt work for an unknown address as for a wrong password.
+_UNKNOWN_USER_HASH = get_password_hash(secrets.token_urlsafe(16))
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
 
@@ -105,7 +110,8 @@ async def reset_password(request: Request, data: ResetPasswordRequest):
     await consume_code(data.email, "reset_password", data.otp)
     hashed = await run_in_threadpool(get_password_hash, data.new_password)
     result = await db.db.users.update_one({"email": data.email, "deleting": {"$ne": True}},
-                                          {"$set": {"hashed_password": hashed}, "$inc": {"session_version": 1}})
+                                          {"$set": {"hashed_password": hashed}, "$inc": {"session_version": 1},
+                                           "$unset": {"failed_logins": "", "locked_until": ""}})
     if not result.matched_count:
         raise HTTPException(400, "Invalid password reset request")
     return {"message": "Password updated. Sign in with your new password."}
@@ -114,13 +120,30 @@ async def reset_password(request: Request, data: ResetPasswordRequest):
 @router.post("/login", response_model=Token)
 @limiter.limit("20/minute")
 async def login(request: Request, form_data: OAuth2PasswordRequestForm = Depends()):
-    user = await db.db.users.find_one({"email": form_data.username.strip()})
-    if (not user or len(form_data.password) > 4096
-            or not await run_in_threadpool(verify_password, form_data.password, user["hashed_password"])):
+    email = form_data.username.strip().lower()
+    password = form_data.password
+    user = await db.db.users.find_one({"email": email}) if 0 < len(email) <= 320 else None
+    now = datetime.now(timezone.utc)
+    if user and user.get("locked_until") and user["locked_until"] > now:
+        raise HTTPException(429, "Too many sign-in attempts. Try again in 15 minutes or reset your password.",
+                            headers={"Retry-After": str(int(LOCKOUT.total_seconds()))})
+    stored = user["hashed_password"] if user else _UNKNOWN_USER_HASH
+    valid = len(password) <= 4096 and await run_in_threadpool(verify_password, password, stored)
+    if not user or not valid:
+        if user:
+            # Count failures per account, so guessing is limited even across many addresses.
+            updated = await db.db.users.find_one_and_update(
+                {"_id": user["_id"]}, {"$inc": {"failed_logins": 1}}, {"failed_logins": 1},
+                return_document=ReturnDocument.AFTER)
+            if updated and updated.get("failed_logins", 0) >= MAX_FAILED_LOGINS:
+                await db.db.users.update_one({"_id": user["_id"]},
+                                             {"$set": {"locked_until": now + LOCKOUT, "failed_logins": 0}})
         raise HTTPException(401, "Incorrect email or password")
     if user.get("deleting"):
         await erase_account(user)
         raise HTTPException(401, "Account was deleted")
+    if user.get("failed_logins") or user.get("locked_until"):
+        await db.db.users.update_one({"_id": user["_id"]}, {"$unset": {"failed_logins": "", "locked_until": ""}})
     return session_tokens(user)
 
 

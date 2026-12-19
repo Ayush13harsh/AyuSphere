@@ -90,3 +90,24 @@ async def test_no_email_acceptance(local_service, monkeypatch):
     r = await client.post("/api/v1/auth/signup", json={"email":"nobody@example.com","password":"UnitPass123"})
     assert r.status_code == 503
     assert await db.db.users_otp.count_documents({}) == 0
+
+
+@pytest.mark.anyio
+async def test_email_case_and_login_lockout(local_service):
+    client, codes = local_service
+    start = "/api/v1/auth/"
+    creds = {"email": "Mixed.Case@Example.com", "password": "UnitPass123"}
+    assert (await client.post(start + "signup", json=creds)).status_code == 200
+    assert (await client.post(start + "verify-signup", json={**creds, "otp": codes["signup"]})).status_code == 201
+    good = {"username": "mixed.case@example.com", "password": "UnitPass123"}
+    assert (await client.post(start + "login", data=good)).status_code == 200
+    limiter.reset()
+    for _ in range(auth.MAX_FAILED_LOGINS):
+        assert (await client.post(start + "login", data={**good, "password": "WrongPass123"})).status_code == 401
+    locked = await client.post(start + "login", data=good)
+    assert locked.status_code == 429
+    # A password reset unlocks the account.
+    assert (await client.post(start + "forgot-password", json={"email": "MIXED.case@example.com"})).is_success
+    reset = {"email": "mixed.case@example.com", "new_password": "AnotherPass12", "otp": codes["reset_password"]}
+    assert (await client.post(start + "reset-password", json=reset)).is_success
+    assert (await client.post(start + "login", data={**good, "password": "AnotherPass12"})).status_code == 200

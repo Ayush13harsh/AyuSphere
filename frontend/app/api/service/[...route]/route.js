@@ -73,7 +73,11 @@ async function handle(request, context) {
             const health = await fetch(new URL('/health', base), {
                 cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000),
             });
-            if (!health.ok || (await health.json()).care_tools !== 'private-v1') throw new Error();
+            const status = await health.json().catch(() => ({}));
+            if (status.storage === 'unavailable') {
+                return respond({detail:'AyuSphere storage is temporarily unavailable. Your request was not submitted. For urgent help, use the emergency dialer.'}, 503);
+            }
+            if (!health.ok || status.care_tools !== 'private-v1') throw new Error();
         } catch {
             return respond({detail:'This service is updating. Your request was not submitted. For urgent help, use the emergency dialer.'}, 503);
         }

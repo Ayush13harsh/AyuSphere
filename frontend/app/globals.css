@@ -766,3 +766,11 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 .ai-ripple.r2 { animation-delay: -1.4s; }
 .ai-spin-slow { animation: spin 14s linear infinite; }
 @media (max-width: 640px) { .tick-chip { font-size: 0.9rem; } .ticker-track { animation-duration: 36s; } }
+
+/* Password reveal and code actions on the sign-in card. */
+.pw-field { position: relative; }
+.pw-field .form-control { padding-right: 4.6rem; }
+.pw-toggle { position: absolute; right: 0.45rem; top: 50%; transform: translateY(-50%); min-height: 36px; padding: 0 0.8rem; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer; }
+.pw-toggle:hover, .pw-toggle:focus-visible { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.code-actions { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin: -0.2rem 0 0.9rem; }
+.code-actions .text-button[disabled] { opacity: 0.5; cursor: wait; }
