@@ -64,20 +64,32 @@ function place(angle) {
   return { x, y, depth, front: Math.sin(angle) > 0 };
 }
 
+// The stretch straight behind the heart, where a satellite would be hidden,
+// is skipped: a satellite leaves the back-left and reappears at once on the
+// back-right, with a quick fade so the jump is soft. SKIP is the half-width of
+// that stretch in radians, either side of the point directly behind.
+const SKIP = 0.85;
+const RUN = Math.PI * 2 - SKIP * 2;
+const START = (Math.PI * 3) / 2 + SKIP;
+const FADE = 0.14;
+
 function Satellite({ item, index, total, clock, paused, setPaused, still }) {
   const ref = useRef(null);
-  const offset = (index / total) * Math.PI * 2 + 0.6;
-  const apply = (angle) => {
+  const offset = (index / total) * RUN;
+  const apply = (phase) => {
     const el = ref.current;
     if (!el) return;
-    const p = place(angle);
+    const ph = ((phase % RUN) + RUN) % RUN;
+    const p = place(START + ph);
+    const fade = Math.min(1, ph / FADE, (RUN - ph) / FADE);
     el.style.left = p.x + "%";
     el.style.top = p.y + "%";
     el.style.setProperty("--depth", p.depth.toFixed(3));
-    el.style.zIndex = p.front ? "6" : "1";
+    el.style.setProperty("--fade", fade.toFixed(3));
+    el.style.zIndex = p.front ? "6" : "2";
   };
   useEffect(() => {
-    apply(still ? [2.3, 0.75, 4.1][index % 3] : offset);
+    apply(still ? [0.5, 1.9, 3.4][index % 3] : offset);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [still]);
   useAnimationFrame(() => {
