@@ -2,7 +2,7 @@
 // The 3D hero: a breathing "care sphere" with a heartbeat pulse, orbit rings
 // and a drifting particle field. It is loaded only in the browser (see
 // OrbStage) and pauses when it is off screen or the tab is hidden.
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
@@ -53,7 +53,7 @@ function heartbeat(t) {
   return beat(0.08, 0.0018) + beat(0.24, 0.0026) * 0.6;
 }
 
-function Core({ palette, still }) {
+function Core({ palette, still, detail }) {
   const mesh = useRef();
   const uniforms = useMemo(
     () => ({
@@ -78,7 +78,7 @@ function Core({ palette, still }) {
   });
   return (
     <mesh ref={mesh}>
-      <icosahedronGeometry args={[1, 48]} />
+      <icosahedronGeometry args={[1, detail]} />
       <shaderMaterial
         vertexShader={vertex}
         fragmentShader={fragment}
@@ -170,7 +170,6 @@ const palettes = {
 
 export default function HealthOrb({ active = true, still = false, theme = "dark", dense = true, onReady }) {
   const palette = palettes[theme] || palettes.dark;
-  useEffect(() => { onReady?.(); }, [onReady]);
   return (
     <Canvas
       dpr={[1, dense ? 1.75 : 1.25]}
@@ -178,9 +177,10 @@ export default function HealthOrb({ active = true, still = false, theme = "dark"
       gl={{ antialias: dense, alpha: true, powerPreference: "low-power" }}
       frameloop={active && !still ? "always" : "demand"}
       aria-hidden="true"
+      onCreated={() => onReady?.()}
     >
       <Parallax still={still}>
-        <Core palette={palette} still={still} />
+        <Core palette={palette} still={still} detail={dense ? 40 : 20} />
         <Rings color={palette.ring} still={still} />
         <Particles count={dense ? 520 : 200} color={palette.dust} still={still} />
       </Parallax>

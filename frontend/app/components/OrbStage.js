@@ -3,10 +3,22 @@
 // or data saver), or a CSS-only glow when WebGL is unavailable. The three.js
 // bundle is fetched only after the page is interactive.
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { Component, useEffect, useRef, useState } from "react";
 import { useTheme } from "./useTheme";
 
 const HealthOrb = dynamic(() => import("./HealthOrb"), { ssr: false, loading: () => null });
+
+// If the GPU refuses a context after all, keep the CSS glow instead of
+// letting the error take the whole page down.
+class OrbBoundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 function canUseWebGL() {
   try {
@@ -53,13 +65,15 @@ export default function OrbStage({ className = "", label }) {
       </div>
       {(mode === "live" || mode === "still") && (
         <div className="orb-canvas">
-          <HealthOrb
-            active={visible}
-            still={mode === "still"}
-            theme={theme}
-            dense={!phone}
-            onReady={() => setReady(true)}
-          />
+          <OrbBoundary>
+            <HealthOrb
+              active={visible}
+              still={mode === "still"}
+              theme={theme}
+              dense={!phone}
+              onReady={() => setReady(true)}
+            />
+          </OrbBoundary>
         </div>
       )}
     </div>
