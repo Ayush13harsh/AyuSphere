@@ -7,6 +7,7 @@ import { Brand, Icon } from "./components/CareIcon";
 import OrbStage from "./components/OrbStage";
 import { Reveal, Stagger, Tilt } from "./components/Motion";
 import { useSearchParams } from "next/navigation";
+import { applyTheme, useTheme } from "./components/useTheme";
 import { API_URL, fetchWithRetry, getNetworkErrorMessage } from "./lib/api";
 
 const tools = [
@@ -428,6 +429,7 @@ function HomeContent() {
 
 function SiteHeader({ onSignIn }) {
   const [scrolled, setScrolled] = useState(false);
+  const theme = useTheme();
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
@@ -452,6 +454,16 @@ function SiteHeader({ onSignIn }) {
               Call 112 <small>· India</small>
             </span>
           </a>
+          <motion.button
+            type="button"
+            className="icon-button"
+            aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"}
+            title={theme === "dark" ? "Use light theme" : "Use dark theme"}
+            onClick={() => applyTheme(theme === "dark" ? "light" : "dark")}
+            whileTap={{ rotate: 180, scale: 0.9 }}
+          >
+            <Icon name={theme === "dark" ? "sun" : "moon"} size={18} />
+          </motion.button>
           <a href="#access" className="header-signin" onClick={onSignIn}>
             Sign in <Icon name="arrow" size={16} />
           </a>

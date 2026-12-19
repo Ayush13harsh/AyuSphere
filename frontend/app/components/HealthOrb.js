@@ -90,7 +90,7 @@ function Core({ palette, still, detail }) {
   );
 }
 
-function Rings({ color, still }) {
+function Rings({ color, sat, still }) {
   const group = useRef();
   useFrame((_, delta) => {
     if (still || !group.current) return;
@@ -116,7 +116,7 @@ function Rings({ color, still }) {
         <group key={"s" + i} rotation={rot}>
           <mesh position={[r, 0, 0]}>
             <sphereGeometry args={[0.055, 16, 16]} />
-            <meshBasicMaterial color={i === 1 ? "#ff8a7a" : color} />
+            <meshBasicMaterial color={i === 1 ? sat : color} />
           </mesh>
         </group>
       ))}
@@ -164,8 +164,8 @@ function Parallax({ children, still }) {
 }
 
 const palettes = {
-  dark: { core: "#06302f", edge: "#5ef2c4", hot: "#ff7a66", ring: "#7cf6d6", dust: "#9ff3ff" },
-  light: { core: "#0d6b5c", edge: "#b6ffe6", hot: "#ff7a66", ring: "#0b8a73", dust: "#178f86" },
+  dark: { core: "#0b1240", edge: "#8fb4ff", hot: "#c084fc", ring: "#8ea2ff", dust: "#b5c8ff", sat: "#ff7a8a" },
+  light: { core: "#3b4fe0", edge: "#e3e9ff", hot: "#b693ff", ring: "#5468ff", dust: "#6d7fe8", sat: "#e0445d" },
 };
 
 export default function HealthOrb({ active = true, still = false, theme = "dark", dense = true, onReady }) {
@@ -181,7 +181,7 @@ export default function HealthOrb({ active = true, still = false, theme = "dark"
     >
       <Parallax still={still}>
         <Core palette={palette} still={still} detail={dense ? 40 : 20} />
-        <Rings color={palette.ring} still={still} />
+        <Rings color={palette.ring} sat={palette.sat} still={still} />
         <Particles count={dense ? 520 : 200} color={palette.dust} still={still} />
       </Parallax>
     </Canvas>
