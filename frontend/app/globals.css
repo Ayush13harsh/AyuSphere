@@ -506,7 +506,7 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 
 /* ---------- Beating heart ---------- */
 .heart-stage { position: relative; width: 100%; height: 100%; display: grid; place-items: center; }
-.heart-halo { position: absolute; inset: 20%; border-radius: 50%; background: radial-gradient(circle, rgba(225, 29, 72, 0.6), rgba(225, 29, 72, 0) 68%); filter: blur(26px); animation: halo 1.4s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
+.heart-halo { position: absolute; inset: 24%; border-radius: 50%; background: radial-gradient(circle, rgba(225, 29, 72, 0.32), rgba(225, 29, 72, 0) 68%); filter: blur(26px); animation: halo 1.4s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
 .heart-orbits { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .heart-orbits.back { z-index: 0; opacity: 0.45; }
 .heart-orbits.front { z-index: 2; }
@@ -690,12 +690,12 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 .access-section { position: relative; isolation: isolate; }
 
 /* ---------- Floating heart and orbiting glass satellites ---------- */
-.heart-aura { position: absolute; inset: 14%; border-radius: 50%; background: radial-gradient(circle at 50% 52%, rgba(225, 29, 72, 0.42), rgba(237, 181, 155, 0.1) 46%, transparent 70%); filter: blur(34px); animation: halo 1.4s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
+.heart-aura { position: absolute; inset: 14%; border-radius: 50%; background: radial-gradient(circle at 50% 52%, rgba(225, 29, 72, 0.28), rgba(237, 181, 155, 0.08) 46%, transparent 70%); filter: blur(40px); animation: halo 1.4s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
 [data-theme="light"] .heart-aura { background: radial-gradient(circle at 50% 52%, rgba(225, 29, 72, 0.26), rgba(237, 181, 155, 0.16) 46%, transparent 70%); }
 .heart-core { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none; }
 .heart-tilt { position: relative; z-index: 1; width: 74%; aspect-ratio: 1; transform-style: preserve-3d; }
-.heart-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; animation: beat 1.4s cubic-bezier(0.45, 0, 0.25, 1) infinite; transform-origin: 50% 55%; will-change: transform; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 0 26px rgba(225, 29, 72, 0.45)); }
-.heart-img.bloom { filter: saturate(1.5) blur(26px); opacity: 0.6; animation-name: beat-bloom; }
+.heart-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; animation: beat 1.4s cubic-bezier(0.45, 0, 0.25, 1) infinite; transform-origin: 50% 55%; will-change: transform; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 0 18px rgba(225, 29, 72, 0.28)); }
+.heart-img.bloom { filter: saturate(1.2) blur(30px); opacity: 0.32; animation-name: beat-bloom; }
 [data-theme="light"] .heart-img { filter: drop-shadow(0 14px 30px rgba(190, 18, 60, 0.35)); }
 .ecg { position: absolute; z-index: 0; left: 18%; width: 64%; bottom: 6%; height: 9%; overflow: visible; }
 .heart-orbits.back { z-index: 2; opacity: 0.5; }
