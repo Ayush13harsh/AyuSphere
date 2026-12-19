@@ -503,7 +503,7 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 .heart-stage { position: relative; width: 100%; height: 100%; display: grid; place-items: center; }
 .heart-disc { position: absolute; inset: 6%; border-radius: 50%; background: radial-gradient(circle at 50% 42%, #1d0a10 0%, #0b0709 58%, #050506 100%); box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -30px 80px rgba(225, 29, 72, 0.08); overflow: hidden; }
 .heart-disc::after { content: ""; position: absolute; inset: 0; border-radius: 50%; padding: 1px; background: var(--glass-edge); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
-.heart-halo { position: absolute; inset: 22%; border-radius: 50%; background: radial-gradient(circle, rgba(225, 29, 72, 0.55), rgba(225, 29, 72, 0) 68%); filter: blur(28px); animation: halo 1.6s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
+.heart-halo { position: absolute; inset: 22%; border-radius: 50%; background: radial-gradient(circle, rgba(225, 29, 72, 0.55), rgba(225, 29, 72, 0) 68%); filter: blur(28px); animation: halo 1.4s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
 .heart-rings { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .heart-rings g { transform-origin: 50% 50%; transform-box: view-box; }
 .heart-rings .r1 { animation: spin 26s linear infinite; }
@@ -512,10 +512,10 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 .heart-rings circle { fill: var(--accent); }
 .heart-rings .dot-red { fill: var(--heart); }
 .heart-tilt { position: relative; width: 58%; aspect-ratio: 1; transform-style: preserve-3d; }
-.heart-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: contrast(1.04); -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 50%, transparent 70%); mask-image: radial-gradient(circle at 50% 50%, #000 50%, transparent 70%); animation: beat 1.6s cubic-bezier(0.45, 0, 0.25, 1) infinite; transform-origin: 50% 55%; will-change: transform; user-select: none; -webkit-user-drag: none; }
+.heart-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: contrast(1.04); -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 50%, transparent 70%); mask-image: radial-gradient(circle at 50% 50%, #000 50%, transparent 70%); animation: beat 1.4s cubic-bezier(0.45, 0, 0.25, 1) infinite; transform-origin: 50% 55%; will-change: transform; user-select: none; -webkit-user-drag: none; }
 .heart-img.bloom { filter: saturate(1.4) blur(22px); opacity: 0.55; mix-blend-mode: screen; animation-name: beat-bloom; }
 .ecg { position: absolute; left: 10%; width: 80%; bottom: 4%; height: 12%; overflow: visible; }
-.ecg path { fill: none; stroke: var(--heart); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(225, 29, 72, 0.9)); stroke-dasharray: 60 340; animation: ecg 3.2s linear infinite; }
+.ecg path { fill: none; stroke: var(--heart); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(225, 29, 72, 0.9)); stroke-dasharray: 60 340; animation: ecg 2.8s linear infinite; }
 .ecg .ecg-base { stroke: rgba(255, 255, 255, 0.08); filter: none; stroke-dasharray: none; animation: none; }
 @keyframes beat { 0% { transform: scale(1); } 12% { transform: scale(1.032); } 22% { transform: scale(1.004); } 32% { transform: scale(1.02); } 58%, 100% { transform: scale(1); } }
 @keyframes beat-bloom { 0% { transform: scale(1); opacity: 0.38; } 12% { transform: scale(1.05); opacity: 0.62; } 32% { transform: scale(1.035); opacity: 0.52; } 62%, 100% { transform: scale(1); opacity: 0.38; } }
