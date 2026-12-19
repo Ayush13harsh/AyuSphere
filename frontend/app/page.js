@@ -11,12 +11,12 @@ import { applyTheme, useTheme } from "./components/useTheme";
 import { API_URL, fetchWithRetry, getNetworkErrorMessage } from "./lib/api";
 
 const tools = [
-  { icon: "id", tone: "mint", title: "Medical ID", detail: "Allergies, medicines and conditions on a card you can show a clinician in seconds.", path: "/medical-id" },
+  { icon: "id", tone: "blue", title: "Medical ID", detail: "Allergies, medicines and conditions on a card you can show a clinician in seconds.", path: "/medical-id" },
   { icon: "people", tone: "coral", title: "Trusted contacts", detail: "Keep the right numbers close and choose when to text them your location.", path: "/contacts" },
   { icon: "map", tone: "sky", title: "Hospital map", detail: "Find nearby facilities, get directions and call a listed number before you travel.", path: "/hospitals" },
   { icon: "pin", tone: "violet", title: "Symptom checker", detail: "Turn what you feel into a clear visit summary and the right department.", path: "/symptom-checker" },
   { icon: "notes", tone: "amber", title: "Measurement review", detail: "Check blood pressure ranges and BMI against trusted references.", path: "/risk-assessment" },
-  { icon: "guide", tone: "mint", title: "Health chat", detail: "Ask how to find care or use your workspace, any time.", path: "/chatbot" },
+  { icon: "guide", tone: "sky", title: "Health chat", detail: "Ask how to find care or use your workspace, any time.", path: "/chatbot" },
 ];
 const steps = [
   ["Save what matters", "Add your blood type, allergies, medicines and the people to call."],

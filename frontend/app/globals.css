@@ -38,7 +38,7 @@
   --glass-edge: linear-gradient(145deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0.04) 38%, rgba(255, 255, 255, 0) 60%, rgba(139, 92, 246, 0.35));
   --aurora-a: rgba(79, 107, 255, 0.3);
   --aurora-b: rgba(139, 92, 246, 0.24);
-  --aurora-c: rgba(56, 208, 255, 0.13);
+  --aurora-c: rgba(96, 150, 255, 0.14);
   /* Names kept for older components. */
   --text-light: var(--muted);
   --text-dark: var(--ink);
@@ -78,7 +78,7 @@
   --glass-edge: linear-gradient(145deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.3) 40%, rgba(255, 255, 255, 0) 62%, rgba(124, 77, 255, 0.22));
   --aurora-a: rgba(99, 122, 255, 0.24);
   --aurora-b: rgba(168, 132, 255, 0.2);
-  --aurora-c: rgba(56, 200, 255, 0.16);
+  --aurora-c: rgba(120, 160, 255, 0.16);
   color-scheme: light;
 }
 
@@ -224,6 +224,7 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 @keyframes unfold { from { opacity: 0; transform: translateY(-6px); } }
 .tool-glyph { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 15px; background: color-mix(in srgb, var(--tone, var(--accent)) 16%, transparent); color: var(--tone, var(--accent)); border: 1px solid color-mix(in srgb, var(--tone, var(--accent)) 30%, transparent); flex: none; }
 .tone-mint { --tone: var(--mint); }
+.tone-blue { --tone: var(--accent); }
 .tone-sky { --tone: var(--accent-2); }
 .tone-coral { --tone: var(--coral); }
 .tone-violet { --tone: var(--violet); }

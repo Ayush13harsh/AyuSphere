@@ -75,7 +75,7 @@ export default function Dashboard() {
             busy.current = false;
         }
     }
-    const tone = ['mint','sky','coral','violet','amber','mint','sky'];
+    const tone = ['sky','coral','blue','violet','violet','amber','sky'];
     return <AppLayout title="AyuSphere">
         <section ref={alertPanel} tabIndex="-1" className="card sos-hero" aria-labelledby="sos-title">
             <div className="sos-copy">
