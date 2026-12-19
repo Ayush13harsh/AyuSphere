@@ -667,3 +667,4 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 .ai-bar.b2 { animation-delay: 0.15s; }
 .ai-bar.b3 { animation-delay: 0.3s; }
 @keyframes ai-bar { 0%, 100% { transform: scaleY(0.55); } 45%, 70% { transform: scaleY(1); } }
+.how-line { display: none; }
