@@ -132,7 +132,7 @@ export function Brand() {
             transform="rotate(-44 20 20)"
           />
         </g>
-        <circle cx="20" cy="20" r="2.45" fill="#f1d7a6" />
+        <circle cx="20" cy="20" r="2.45" fill="#f6d3c2" />
       </svg>
       AyuSphere
     </span>

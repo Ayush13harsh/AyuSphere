@@ -7,8 +7,8 @@ export default function manifest() {
     short_name: 'AyuSphere',
     description: 'Find nearby hospitals and manage your emergency contacts.',
     display: 'standalone',
-    background_color: '#0c0c0f',
-    theme_color: '#0c0c0f',
+    background_color: '#100d0c',
+    theme_color: '#100d0c',
     icons: [
       { src: '/icons/ayusphere-192.png', sizes: '192x192', type: 'image/png' },
       { src: '/icons/ayusphere-512.png', sizes: '512x512', type: 'image/png' },

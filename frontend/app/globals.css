@@ -1,35 +1,34 @@
 /* AyuSphere design system: dark-first aurora glass. */
-@font-face {
-  font-family: Instrument Sans;
-  src: url("/fonts/instrument-sans.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-}
-/* Palette "Graphite": near-black graphite with off-white text (never tinted),
-   one restrained champagne-gold accent, and red kept only for emergencies.
+/* Type: Atkinson Hyperlegible Next (Braille Institute, made for low-vision
+   readers) for all UI text, and Alegreya, a warm calligraphic book serif, for
+   headings. Both SIL OFL, self-hosted. */
+@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("/fonts/atkinson-hyperlegible-next.woff2") format("woff2"); font-style: normal; font-weight: 200 800; font-display: swap; }
+@font-face { font-family: Alegreya; src: url("/fonts/alegreya.woff2") format("woff2"); font-style: normal; font-weight: 400 900; font-display: swap; }
+@font-face { font-family: Alegreya; src: url("/fonts/alegreya-italic.woff2") format("woff2"); font-style: italic; font-weight: 400 900; font-display: swap; }
+/* Palette "Hearth": warm charcoal with warm off-white text,
+   one soft clay-peach accent (terracotta in light mode), and red kept only for emergencies.
    Surfaces rise by getting lighter, not by colour. Text pairs meet WCAG AA
    (body text 7:1 or more in both themes). */
 :root,
 [data-theme="dark"] {
-  --bg: #0c0c0f;
-  --bg-2: #131317;
-  --panel: rgba(28, 28, 33, 0.58);
-  --panel-solid: #16161a;
-  --panel-hover: rgba(38, 38, 44, 0.7);
+  --bg: #100d0c;
+  --bg-2: #171312;
+  --panel: rgba(33, 27, 25, 0.6);
+  --panel-solid: #1b1615;
+  --panel-hover: rgba(44, 36, 33, 0.72);
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.16);
-  --ink: #ececee;
-  --muted: #a1a1aa;
-  --accent: #e4be7c;
-  --accent-2: #f1d7a6;
-  --grad-a: #f2f2f4;
-  --grad-b: #d4d4d8;
-  --on-accent: #0c0c0f;
-  --violet: #e4be7c;
+  --ink: #f1ece7;
+  --muted: #b3a9a1;
+  --accent: #edb59b;
+  --accent-2: #f6d3c2;
+  --grad-a: #f4efea;
+  --grad-b: #ddd3cb;
+  --on-accent: #100d0c;
+  --violet: #edb59b;
   --mint: #4ade80;
-  --coral: #f59e8b;
-  --amber: #e4be7c;
+  --coral: #f2a7a0;
+  --amber: #edb59b;
   --danger: #ff5a4f;
   --danger-bg: #d0281f;
   --on-danger: #ffffff;
@@ -37,9 +36,9 @@
   --heart: #e11d48;
   --shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.8);
   --glow: 0 0 0 1px rgba(255, 255, 255, 0.25), 0 14px 40px -12px rgba(255, 255, 255, 0.25);
-  --field: rgba(8, 8, 10, 0.55);
-  --glass-edge: linear-gradient(145deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.04) 40%, rgba(255, 255, 255, 0) 60%, rgba(228, 190, 124, 0.28));
-  --aurora-a: rgba(228, 190, 124, 0.09);
+  --field: rgba(10, 8, 7, 0.55);
+  --glass-edge: linear-gradient(145deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.04) 40%, rgba(255, 255, 255, 0) 60%, rgba(237, 181, 155, 0.28));
+  --aurora-a: rgba(237, 181, 155, 0.09);
   --aurora-b: rgba(225, 29, 72, 0.1);
   --aurora-c: rgba(255, 255, 255, 0.04);
   /* Names kept for older components. */
@@ -54,34 +53,34 @@
   color-scheme: dark;
 }
 [data-theme="light"] {
-  --bg: #fafaf7;
-  --bg-2: #f1f0ea;
+  --bg: #faf6f2;
+  --bg-2: #f2ebe4;
   --panel: rgba(255, 255, 255, 0.72);
   --panel-solid: #ffffff;
   --panel-hover: rgba(255, 255, 255, 0.95);
-  --line: rgba(17, 17, 19, 0.08);
-  --line-strong: rgba(17, 17, 19, 0.16);
-  --ink: #111113;
-  --muted: #52525b;
-  --accent: #8a5a12;
-  --accent-2: #a8701f;
-  --grad-a: #18181b;
-  --grad-b: #3f3f46;
-  --on-accent: #fafafa;
-  --violet: #8a5a12;
+  --line: rgba(28, 22, 20, 0.08);
+  --line-strong: rgba(28, 22, 20, 0.16);
+  --ink: #1c1614;
+  --muted: #5e534d;
+  --accent: #9b4a30;
+  --accent-2: #b65e40;
+  --grad-a: #1c1614;
+  --grad-b: #3d332f;
+  --on-accent: #faf6f2;
+  --violet: #9b4a30;
   --mint: #15803d;
-  --coral: #b4405c;
-  --amber: #8a5a12;
+  --coral: #a9445a;
+  --amber: #9b4a30;
   --danger: #c8102e;
   --danger-bg: #c8102e;
   --on-danger: #ffffff;
   --success: #15803d;
   --heart: #be123c;
-  --shadow: 0 22px 50px -30px rgba(17, 17, 19, 0.35);
-  --glow: 0 0 0 1px rgba(17, 17, 19, 0.2), 0 12px 32px -12px rgba(17, 17, 19, 0.35);
+  --shadow: 0 22px 50px -30px rgba(28, 22, 20, 0.35);
+  --glow: 0 0 0 1px rgba(28, 22, 20, 0.2), 0 12px 32px -12px rgba(28, 22, 20, 0.35);
   --field: rgba(255, 255, 255, 0.9);
-  --glass-edge: linear-gradient(145deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.35) 40%, rgba(255, 255, 255, 0) 62%, rgba(138, 90, 18, 0.18));
-  --aurora-a: rgba(228, 190, 124, 0.18);
+  --glass-edge: linear-gradient(145deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.35) 40%, rgba(255, 255, 255, 0) 62%, rgba(155, 74, 48, 0.18));
+  --aurora-a: rgba(237, 181, 155, 0.18);
   --aurora-b: rgba(225, 29, 72, 0.07);
   --aurora-c: rgba(255, 255, 255, 0.5);
   color-scheme: light;
@@ -95,15 +94,15 @@ body {
   min-height: 100vh;
   background: var(--bg);
   color: var(--ink);
-  font: 16px/1.55 "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 16.5px/1.6 "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overflow-x: hidden;
   transition: background-color 0.4s var(--ease), color 0.4s var(--ease);
 }
 h1, h2, h3, p, figure, dl, dd { margin: 0; }
-h1, h2, h3 { letter-spacing: -0.02em; line-height: 1.15; }
-em { font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+h1, h2, h3 { font-family: Alegreya, "Iowan Old Style", Georgia, serif; font-weight: 600; letter-spacing: -0.01em; line-height: 1.08; }
+em { font-family: Alegreya, "Iowan Old Style", Georgia, serif; font-style: italic; font-weight: 500; letter-spacing: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button, a { touch-action: manipulation; }
 button { cursor: pointer; }
@@ -138,7 +137,7 @@ img { max-width: 100%; }
 .aurora::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 120%, transparent 40%, var(--bg) 85%); opacity: 0.6; }
 
 /* ---------- Brand ---------- */
-.brand { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1.2rem; letter-spacing: -0.03em; color: var(--ink); }
+.brand { display: inline-flex; align-items: center; gap: 0.6rem; font-family: Alegreya, Georgia, serif; font-weight: 700; font-size: 1.35rem; letter-spacing: -0.005em; color: var(--ink); }
 .brand svg { border-radius: 12px; box-shadow: 0 6px 22px -8px rgba(225, 29, 72, 0.55); }
 .wordmark { text-decoration: none; }
 
@@ -252,10 +251,10 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 .landing-hero { position: relative; min-height: min(92vh, 860px); display: grid; align-items: center; padding: 1rem 0 4rem; }
 .hero-inner { width: min(calc(100% - 2.5rem), var(--max)); margin: 0 auto; display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 2rem; }
 .hero-label { display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.9rem 0.4rem 0.75rem; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--panel); backdrop-filter: blur(10px); font-size: 0.82rem; font-weight: 600; color: var(--muted); }
-.landing-hero h1 { margin: 1.4rem 0 1.2rem; font-size: clamp(3rem, 8.2vw, 6.4rem); line-height: 0.95; letter-spacing: -0.055em; font-weight: 700; perspective: 600px; }
+.landing-hero h1 { margin: 1.4rem 0 1.2rem; font-size: clamp(3rem, 8.2vw, 6.4rem); line-height: 0.98; letter-spacing: -0.02em; font-weight: 600; perspective: 600px; }
 .headline { display: block; }
 .headline .word { display: inline-block; margin-right: 0.22em; transform-origin: 50% 100%; }
-.headline em { display: block; font-size: 0.92em; letter-spacing: -0.035em; background: linear-gradient(100deg, var(--accent-2) 0%, var(--accent) 55%, var(--accent-2) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 0.08em; }
+.headline em { display: block; font-size: 0.92em; font-weight: 500; letter-spacing: -0.01em; background: linear-gradient(100deg, var(--accent-2) 0%, var(--accent) 55%, var(--accent-2) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 0.08em; }
 .hero-description { max-width: 34rem; color: var(--muted); font-size: clamp(1.05rem, 1.6vw, 1.2rem); }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
 .hero-actions .btn { min-height: 54px; padding-inline: 1.5rem; font-size: 1.02rem; }
@@ -283,7 +282,7 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 
 .landing-section { width: min(calc(100% - 2.5rem), var(--max)); margin: 0 auto; padding: clamp(4rem, 9vw, 7rem) 0 0; }
 .section-heading { margin-bottom: 2.4rem; max-width: 40rem; }
-.section-heading h2 { font-size: clamp(2rem, 4.6vw, 3.4rem); letter-spacing: -0.04em; line-height: 1.02; }
+.section-heading h2 { font-size: clamp(2.1rem, 4.6vw, 3.5rem); letter-spacing: -0.015em; line-height: 1.02; }
 .section-heading em { color: var(--accent); }
 .feature-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
 .feature {
@@ -302,16 +301,16 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 
 .how-section { padding-bottom: 1rem; }
 .how-steps { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
-.how-line { position: absolute; left: 2rem; right: 2rem; top: 2.15rem; height: 2px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.how-line { position: absolute; z-index: 0; left: 2rem; right: 2rem; top: calc(1.4rem + 26px); height: 2px; background: var(--line); border-radius: 2px; overflow: hidden; }
 .how-line i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
-.how-step { position: relative; padding: 1.4rem; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(14px); }
+.how-step { position: relative; z-index: 1; padding: 1.4rem; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(14px); }
 .how-num { position: relative; display: inline-grid; place-items: center; width: 52px; height: 52px; margin-bottom: 1rem; border-radius: 16px; background: var(--panel-solid); border: 1px solid var(--line-strong); font-weight: 700; color: var(--accent); }
 .how-step h3 { font-size: 1.2rem; margin-bottom: 0.35rem; }
 .how-step p { color: var(--muted); }
 
 .access-section { display: grid; grid-template-columns: 1fr minmax(0, 460px); gap: clamp(2rem, 5vw, 4.5rem); align-items: start; padding-top: clamp(3rem, 6vw, 4.5rem); padding-bottom: 5rem; scroll-margin-top: 4.5rem; }
 .access-intro { position: sticky; top: 7rem; padding-top: clamp(0.5rem, 3vw, 2.5rem); }
-.access-intro h2 { font-size: clamp(2.2rem, 5vw, 3.6rem); letter-spacing: -0.045em; line-height: 1; margin-bottom: 1rem; }
+.access-intro h2 { font-size: clamp(2.3rem, 5vw, 3.7rem); letter-spacing: -0.015em; line-height: 1; margin-bottom: 1rem; }
 .access-intro em { color: var(--accent); }
 .access-intro > p { color: var(--muted); max-width: 30rem; font-size: 1.08rem; }
 .dial-note { display: flex; gap: 1rem; align-items: flex-start; margin-top: 1.8rem; padding: 1.1rem; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); background: color-mix(in srgb, var(--danger) 7%, transparent); max-width: 30rem; }
@@ -354,7 +353,7 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 .side-sos small { color: var(--muted); }
 .workspace-main { min-width: 0; padding-bottom: 2rem; }
 .work-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin: 0.4rem 0 1.4rem; }
-.work-heading h1 { display: flex; align-items: center; gap: 0.75rem; font-size: clamp(1.9rem, 4vw, 2.8rem); letter-spacing: -0.045em; }
+.work-heading h1 { display: flex; align-items: center; gap: 0.75rem; font-size: clamp(2rem, 4vw, 2.9rem); letter-spacing: -0.015em; }
 .work-heading p:not(.eyebrow) { color: var(--muted); margin-top: 0.35rem; }
 .heading-glyph { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 15px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
 .breadcrumb { display: inline-flex; align-items: center; gap: 0.35rem; margin-bottom: 0.6rem; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
@@ -472,7 +471,7 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 .activity-chart { display: grid; gap: 1rem; }
 .chart-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
 .chart-stats div { padding: 1rem; border-radius: 18px; background: var(--field); border: 1px solid var(--line); display: grid; }
-.chart-stats strong { font-size: 2.2rem; letter-spacing: -0.04em; background: linear-gradient(100deg, var(--ink), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.chart-stats strong { font-family: Alegreya, Georgia, serif; font-size: 2.3rem; letter-spacing: -0.01em; background: linear-gradient(100deg, var(--ink), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .chart-stats span { color: var(--muted); font-size: 0.9rem; }
 .chart-bars { display: flex; align-items: flex-end; gap: 4px; height: 160px; padding: 0.6rem; border-radius: 16px; background: var(--field); border: 1px solid var(--line); }
 .chart-bars div { flex: 1; height: 100%; display: flex; align-items: flex-end; }
