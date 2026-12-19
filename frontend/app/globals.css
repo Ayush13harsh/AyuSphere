@@ -112,6 +112,7 @@ a { color: var(--accent); text-underline-offset: 0.18em; }
 img { max-width: 100%; }
 ::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
+[tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .skip-link { position: fixed; left: 1rem; top: -4rem; z-index: 100; padding: 0.7rem 1rem; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-weight: 700; transition: top 0.2s; }
 .skip-link:focus { top: 1rem; }
@@ -299,6 +300,7 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 .feature p { color: var(--muted); }
 .feature-go { margin-top: auto; display: inline-flex; align-items: center; gap: 0.35rem; color: var(--tone); font-weight: 700; font-size: 0.9rem; }
 
+.how-section { padding-bottom: 1rem; }
 .how-steps { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
 .how-line { position: absolute; left: 2rem; right: 2rem; top: 2.15rem; height: 2px; background: var(--line); border-radius: 2px; overflow: hidden; }
 .how-line i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
@@ -307,7 +309,8 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 .how-step h3 { font-size: 1.2rem; margin-bottom: 0.35rem; }
 .how-step p { color: var(--muted); }
 
-.access-section { display: grid; grid-template-columns: 1fr minmax(0, 460px); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; padding-bottom: 5rem; scroll-margin-top: 4rem; }
+.access-section { display: grid; grid-template-columns: 1fr minmax(0, 460px); gap: clamp(2rem, 5vw, 4.5rem); align-items: start; padding-top: clamp(3rem, 6vw, 4.5rem); padding-bottom: 5rem; scroll-margin-top: 4.5rem; }
+.access-intro { position: sticky; top: 7rem; padding-top: clamp(0.5rem, 3vw, 2.5rem); }
 .access-intro h2 { font-size: clamp(2.2rem, 5vw, 3.6rem); letter-spacing: -0.045em; line-height: 1; margin-bottom: 1rem; }
 .access-intro em { color: var(--accent); }
 .access-intro > p { color: var(--muted); max-width: 30rem; font-size: 1.08rem; }
@@ -526,6 +529,7 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 @media (max-width: 860px) {
   .site-links { display: none; }
   .access-section { grid-template-columns: 1fr; }
+  .access-intro { position: static; padding-top: 0; }
   .how-steps { grid-template-columns: 1fr; }
   .how-line { left: 2.05rem; right: auto; top: 2rem; bottom: 2rem; width: 2px; height: auto; }
   .how-line i { width: 100% !important; height: 100%; }
