@@ -4,6 +4,7 @@ import Link from "next/link";
 import AppLayout from "../components/AppLayout";
 import { Icon } from "../components/CareIcon";
 import { fetchAPI } from "../lib/api";
+import { motion } from "framer-motion";
 import { dialablePhone } from "../lib/phone";
 
 const fields = [
@@ -32,9 +33,15 @@ export default function MedicalID() {
       ) : !data ? (
         <p role="status">Loading your medical ID…</p>
       ) : (
-        <article
+        <motion.article
           className={"medical-record card" + (reverse ? " record-back" : "")}
+          key={reverse ? "back" : "front"}
+          initial={{ rotateY: reverse ? -90 : 90, opacity: 0.4 }}
+          animate={{ rotateY: 0, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 160, damping: 20 }}
+          style={{ transformPerspective: 1200 }}
         >
+          <span className="record-shine" aria-hidden="true" />
           <div className="record-head" key={reverse ? "reverse" : "front"}>
             <div>
               <span className="eyebrow">
@@ -96,7 +103,7 @@ export default function MedicalID() {
               Edit profile <Icon name="arrow" size={16} />
             </Link>
           </div>
-        </article>
+        </motion.article>
       )}
     </AppLayout>
   );

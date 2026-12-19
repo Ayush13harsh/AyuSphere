@@ -2,6 +2,9 @@
 import { useState, useEffect } from 'react';
 import AppLayout from '../components/AppLayout';
 import { fetchAPI } from '../lib/api';
+import { dialablePhone } from '../lib/phone';
+import { Icon } from '../components/CareIcon';
+import { AnimatePresence, motion } from 'framer-motion';
 
 export default function Contacts() {
     const [contacts, setContacts] = useState([]);
@@ -80,65 +83,75 @@ export default function Contacts() {
 
     return (
         <AppLayout title="Contacts">
-            {error && <div className="alert alert-error">{error}</div>}
-            {success && <div className="alert alert-success">{success}</div>}
+            <AnimatePresence>
+                {error && <motion.div key="e" className="alert alert-error" role="alert" initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}} exit={{opacity:0}}>{error}</motion.div>}
+                {success && <motion.div key="s" className="alert alert-success" role="status" initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}} exit={{opacity:0}}>{success}</motion.div>}
+            </AnimatePresence>
+            <div className="split">
+                <motion.div className={'card form-card' + (editingId ? ' is-editing' : '')} layout>
+                    <h2>{editingId ? "Update contact" : "Add a trusted contact"}</h2>
+                    <p className="muted">They receive your location only when you confirm an alert.</p>
+                    <form onSubmit={handleSubmit}>
+                        <div className="form-group">
+                            <label htmlFor="contact-name">Name</label>
+                            <input id="contact-name" className="form-control" value={name} onChange={e => setName(e.target.value)} required autoComplete="off" />
+                        </div>
+                        <div className="form-group">
+                            <label htmlFor="contact-phone">Phone number (India 10 digits, or international with +country code)</label>
+                            <input id="contact-phone"
+                                className="form-control"
+                                type="tel"
+                                pattern="([0-9]{10}|\+[1-9][0-9]{7,14})"
+                                maxLength="16"
+                                minLength="9"
+                                title="Use 10 digits for India or an international number beginning with +"
+                                value={phone}
+                                onChange={e => setPhone(e.target.value.replace(/[ ()-]/g, ''))}
+                                required
+                                placeholder="+country code and number"
+                            />
+                        </div>
+                        <div className="form-group">
+                            <label htmlFor="contact-relationship">Relationship</label>
+                            <input id="contact-relationship" className="form-control" value={relationship} onChange={e => setRelationship(e.target.value)} placeholder="parent, spouse, friend..." />
+                            <div className="chip-row" role="group" aria-label="Quick relationship">
+                                {['parent','spouse','sibling','friend','doctor'].map(r => <button type="button" key={r} className={'chip' + (relationship === r ? ' is-on' : '')} aria-pressed={relationship === r} onClick={() => setRelationship(r)}>{r}</button>)}
+                            </div>
+                        </div>
+                        <div className="care-actions">
+                            <button disabled={busy} type="submit" className="btn btn-primary">{editingId ? "Update contact" : "Add contact"}</button>
+                            {editingId && (
+                                <button type="button" onClick={cancelEdit} className="btn btn-outline">Cancel</button>
+                            )}
+                        </div>
+                    </form>
+                </motion.div>
 
-            <div className="card">
-                <h3 style={{ marginBottom: '1rem' }}>{editingId ? "Update Contact" : "Add Contact"}</h3>
-                <form onSubmit={handleSubmit}>
-                    <div className="form-group">
-                        <label htmlFor="contact-name">Name</label>
-                        <input id="contact-name" className="form-control" value={name} onChange={e => setName(e.target.value)} required />
-                    </div>
-                    <div className="form-group">
-                        <label htmlFor="contact-phone">Phone number (India 10 digits, or international with +country code)</label>
-                        <input id="contact-phone"
-                            className="form-control"
-                            type="tel"
-                            pattern="([0-9]{10}|\+[1-9][0-9]{7,14})"
-                            maxLength="16"
-                            minLength="9"
-                            title="Use 10 digits for India or an international number beginning with +"
-                            value={phone}
-                            onChange={e => setPhone(e.target.value.replace(/[ ()-]/g, ''))}
-                            required
-                            placeholder="+country code and number"
-                        />
-                    </div>
-                    <div className="form-group">
-                        <label htmlFor="contact-relationship">Relationship</label>
-                        <input id="contact-relationship" className="form-control" value={relationship} onChange={e => setRelationship(e.target.value)} placeholder="parent, spouse, friend..." />
-                    </div>
-                    <div style={{ display: 'flex', gap: '10px' }}>
-                        <button disabled={busy} type="submit" className="btn btn-primary">{editingId ? "Update Contact" : "Add Contact"}</button>
-                        {editingId && (
-                            <button type="button" onClick={cancelEdit} className="btn btn-outline">Cancel</button>
-                        )}
-                    </div>
-                </form>
+                <div className="card list-card">
+                    <h2>Saved contacts <span className="count-pill">{contacts.length}</span></h2>
+                    {contacts.length === 0 ? (
+                        <div className="empty-state"><span className="tool-glyph"><Icon name="people" /></span><p>No contacts saved yet. Add the first person you would call.</p></div>
+                    ) : (
+                        <motion.ul className="contact-list" layout>
+                            <AnimatePresence initial={false}>
+                            {contacts.map((c, i) => (
+                                <motion.li className="list-item" key={c._id} layout initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0, transition: { delay: i * 0.04 } }} exit={{ opacity: 0, x: 30, height: 0 }}>
+                                    <span className="avatar">{(c.name || '?').trim().split(/\s+/).slice(0,2).map(w => w[0]?.toUpperCase()).join('')}</span>
+                                    <div className="list-content">
+                                        <h3>{c.name}</h3>
+                                        <p>{dialablePhone(c.phone) ? <a href={'tel:' + dialablePhone(c.phone)}>{c.phone}</a> : c.phone} · {c.relationship}</p>
+                                    </div>
+                                    <div className="row-actions">
+                                        <button className="icon-button" aria-label={'Edit ' + c.name} title="Edit" onClick={() => handleEdit(c)}><Icon name="edit" size={17} /></button>
+                                        <button className="icon-button danger" aria-label={'Delete ' + c.name} title="Delete" disabled={busy} onClick={() => handleDelete(c._id)}><Icon name="trash" size={17} /></button>
+                                    </div>
+                                </motion.li>
+                            ))}
+                            </AnimatePresence>
+                        </motion.ul>
+                    )}
+                </div>
             </div>
-
-            <h3 style={{ marginBottom: '1rem' }}>Saved Contacts</h3>
-            {contacts.length === 0 ? (
-                <p style={{ textAlign: 'center', color: 'var(--text-light)' }}>No contacts saved yet.</p>
-            ) : (
-                contacts.map(c => (
-                    <div className="list-item" key={c._id}>
-                        <div className="list-content">
-                            <h3>{c.name}</h3>
-                            <p>{c.phone} · {c.relationship}</p>
-                        </div>
-                        <div style={{ display: 'flex', gap: '1rem' }}>
-                            <button onClick={() => handleEdit(c)} style={{ background: 'none', border: 'none', color: 'var(--text-light)', cursor: 'pointer', fontWeight: 700, fontSize: '0.9rem' }}>
-                                Edit
-                            </button>
-                            <button disabled={busy} onClick={() => handleDelete(c._id)} style={{ background: 'none', border: 'none', color: 'var(--primary-red)', cursor: 'pointer', fontWeight: 700, fontSize: '0.9rem' }}>
-                                Delete
-                            </button>
-                        </div>
-                    </div>
-                ))
-            )}
         </AppLayout>
     );
 }

@@ -7,6 +7,8 @@ import EmergencyCall from '../components/EmergencyCall';
 import { fetchAPI } from '../lib/api';
 import { Icon } from '../components/CareIcon';
 import { dialablePhone } from '../lib/phone';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Stagger, Tilt } from '../components/Motion';
 
 const tools = [
     ['/hospitals', 'map', 'Find hospitals', 'Search a city or use your location.'],
@@ -73,23 +75,52 @@ export default function Dashboard() {
             busy.current = false;
         }
     }
-    return <AppLayout title="AyuSphere"><EmergencyCall/>
-        <section ref={alertPanel} tabIndex="-1" className="card care-flow"><h2>Alert my contacts</h2>
-            <p>Share your current location by SMS with your saved contacts. Your device will request location access.</p>
-            {contactError && <p role="alert">{contactError}</p>}
-            {contacts?.length > 0 && <ul>{contacts.map(c => <li key={c._id}>{c.name} · {dialablePhone(c.phone) ? <a href={'tel:' + dialablePhone(c.phone)}>{c.phone}</a> : c.phone}</li>)}</ul>}
-            {state === 'confirm' ? <><p>Send your location now to {contacts.length} saved contact(s)? Standard messaging charges may apply.</p>
-                <div className="care-actions"><button className="btn btn-primary" onClick={sendAlert}>Confirm and send</button><button className="btn btn-outline" onClick={() => setState('idle')}>Cancel</button></div></> :
-                contacts?.length ? <button className="btn btn-primary" disabled={state === 'sending'} onClick={() => { setNotice(''); setState('confirm'); }}>Prepare contact alert</button> :
-                <p>{contacts === null && !contactError ? 'Loading contacts…' : <Link href="/contacts">Manage emergency contacts</Link>}</p>}
-            {notice && <p role="status">{notice} <Link href="/analytics">Alert history</Link></p>}
+    const tone = ['mint','sky','coral','violet','amber','mint','sky'];
+    return <AppLayout title="AyuSphere">
+        <section ref={alertPanel} tabIndex="-1" className="card sos-hero" aria-labelledby="sos-title">
+            <div className="sos-copy">
+                <p className="eyebrow"><span className="live-dot red" aria-hidden="true" /> Contact alert</p>
+                <h2 id="sos-title">Alert my contacts</h2>
+                <p>Share your current location by SMS with your saved contacts. Your device will request location access.</p>
+                {contactError && <p role="alert" className="alert alert-error">{contactError}</p>}
+                {contacts?.length > 0 && <ul className="avatar-row" aria-label="Saved contacts">{contacts.map((c, i) => <motion.li key={c._id} initial={{opacity:0, scale:.6}} animate={{opacity:1, scale:1}} transition={{delay:.1 + i*.06}}>
+                    {dialablePhone(c.phone) ? <a href={'tel:' + dialablePhone(c.phone)} title={'Call ' + c.name}><span className="avatar">{initials(c.name)}</span><span className="avatar-name">{c.name}</span><small>{c.phone}</small></a>
+                        : <span><span className="avatar">{initials(c.name)}</span><span className="avatar-name">{c.name}</span><small>{c.phone}</small></span>}
+                </motion.li>)}</ul>}
+                <AnimatePresence mode="wait">
+                {state === 'confirm' ? <motion.div key="confirm" className="confirm-box" initial={{opacity:0, y:10}} animate={{opacity:1, y:0}} exit={{opacity:0, y:-10}}>
+                    <p>Send your location now to {contacts.length} saved contact(s)? Standard messaging charges may apply.</p>
+                    <div className="care-actions"><button className="btn btn-danger" onClick={sendAlert}>Confirm and send</button><button className="btn btn-outline" onClick={() => setState('idle')}>Cancel</button></div></motion.div> :
+                    contacts?.length ? null :
+                    <motion.p key="empty" initial={{opacity:0}} animate={{opacity:1}}>{contacts === null && !contactError ? <span className="skeleton-line" role="status">Loading contacts…</span> : <Link className="btn btn-outline" href="/contacts">Add emergency contacts <Icon name="arrow" size={16}/></Link>}</motion.p>}
+                </AnimatePresence>
+                {notice && <p role="status" className="sos-notice">{notice} <Link href="/analytics">Alert history</Link></p>}
+            </div>
+            <div className="sos-button-wrap">
+                <motion.button
+                    type="button"
+                    className={'sos-button' + (state === 'sending' ? ' is-sending' : '')}
+                    disabled={!contacts?.length || state === 'sending'}
+                    onClick={() => { if (state !== 'confirm') { setNotice(''); setState('confirm'); } }}
+                    whileHover={{ scale: 1.04 }}
+                    whileTap={{ scale: 0.94 }}
+                    aria-describedby="sos-title"
+                >
+                    <i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" />
+                    <span className="sos-core"><Icon name="pulse" size={30} /><strong>{state === 'sending' ? 'Sending…' : 'SOS'}</strong><small>{state === 'sending' ? 'Please wait' : contacts?.length ? 'Prepare contact alert' : 'Add contacts first'}</small></span>
+                </motion.button>
+            </div>
         </section>
+        <EmergencyCall/>
         <EmergencyTools onReady={() => {
             alertPanel.current?.focus();
             setNotice('Call 112 for emergency help or choose a saved contact.');
             if (contacts?.length && !busy.current) setState('confirm');
         }}/>
         <h2 className="care-section-title">Your tools</h2>
-        <div className="care-grid">{tools.map(([href,icon,title,detail]) => <Link key={href} href={href} className="card care-tool"><span className="tool-glyph"><Icon name={icon}/></span><div><strong>{title}</strong><span>{detail}</span></div><Icon name="northeast" size={15}/></Link>)}</div>
+        <Stagger className="care-grid">{tools.map(([href,icon,title,detail], i) => <Tilt key={href} className={'tilt-wrap tone-' + tone[i]}><Link href={href} className="card care-tool"><span className="tool-glyph"><Icon name={icon}/></span><div><strong>{title}</strong><span>{detail}</span></div><Icon name="northeast" size={15}/></Link></Tilt>)}</Stagger>
     </AppLayout>;
+}
+function initials(name = '') {
+    return name.trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('') || '?';
 }

@@ -4,7 +4,9 @@ import Link from 'next/link';
 import AppLayout from '../components/AppLayout';
 import EmergencyCall from '../components/EmergencyCall';
 import { fetchAPI } from '../lib/api';
+import { motion } from 'framer-motion';
 
+const suggestions = ['How do I find an eye clinic?', 'How do I share my location?', 'Where is my medical ID?', 'Check my blood pressure reading'];
 const links = new Set(['tel:112','/analytics','/dashboard','/contacts','/medical-id','/profile','/hospitals','/risk-assessment','/symptom-checker','/privacy']);
 export default function CareChat() {
     const [messages,setMessages] = useState([]);
@@ -31,10 +33,12 @@ export default function CareChat() {
     }
     return <AppLayout title="Care chat"><EmergencyCall/><section className="card care-flow"><h2>How can AyuSphere help?</h2>
         <p>Ask about finding care, reviewing readings or using your workspace. Replies provide navigation. A clinician can answer personal medical questions.</p>
-        <div role="log" aria-live="polite" aria-label="Conversation" className="care-flow">{messages.map((item,i)=><div className="list-item" style={{display:'block'}} key={i}><strong>{item.role === 'user' ? 'You' : 'AyuSphere'}</strong><p>{item.text}</p>
+        <div role="log" aria-live="polite" aria-label="Conversation" className="care-flow">{messages.map((item,i)=><motion.div className={'chat-bubble ' + item.role} key={i} initial={{opacity:0, y:10, scale:.97}} animate={{opacity:1, y:0, scale:1}}><strong>{item.role === 'user' ? 'You' : 'AyuSphere'}</strong><p>{item.text}</p>
             {item.href && (item.href.startsWith('tel:') ? <a href={item.href}>{item.label}</a> : <Link href={item.href}>{item.label}</Link>)}
             {item.source === 'local-fallback' && <p><small>Google topic matching was unavailable. AyuSphere answered locally.</small></p>}
-            {item.source === 'google-topic' && <p><small>Google matched the topic. AyuSphere supplied the reply.</small></p>}</div>)}</div>
+            {item.source === 'google-topic' && <p><small>Google matched the topic. AyuSphere supplied the reply.</small></p>}</motion.div>)}
+            {busy && <div className="chat-bubble assistant typing" aria-hidden="true"><i/><i/><i/></div>}</div>
+        {messages.length === 0 && <div className="chip-row" role="group" aria-label="Suggested questions">{suggestions.map(q => <button type="button" key={q} className="chip" onClick={() => setMessage(q)}>{q}</button>)}</div>}
         <form onSubmit={send} className="care-flow"><label htmlFor="chat-message">Your message</label><textarea id="chat-message" className="form-control" rows={3} maxLength={1200} required value={message} disabled={busy} onChange={e=>setMessage(e.target.value)} placeholder="How do I find an eye clinic?"/>
             {googleEnabled && <details><summary>Optional Google Gemini topic matching</summary>
                 <p>For a general app question, you can send just this message to Google to help match its topic. Leave out names, medical details and other private information. Google may retain or review submitted text under its terms. Your history and profile stay with AyuSphere. <a href="https://ai.google.dev/gemini-api/terms" rel="noreferrer" target="_blank">Google’s API terms</a></p>

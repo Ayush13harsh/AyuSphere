@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import AppLayout from '../components/AppLayout';
 import { fetchAPI } from '../lib/api';
 import { dialablePhone } from '../lib/phone';
+import { motion } from 'framer-motion';
 
 const LeafletMap = dynamic(() => import('../components/LeafletMap'), { ssr: false });
 export default function Hospitals() {
@@ -60,12 +61,12 @@ export default function Hospitals() {
             <label htmlFor="city">City, area or postal code</label><input id="city" className="form-control" value={query} maxLength={160} onChange={e => setQuery(e.target.value)} placeholder="e.g. Noida, India"/>
             <div className="care-actions"><button disabled={loading || !query.trim()} className="btn btn-primary">Search area</button><button disabled={loading} type="button" className="btn btn-outline" onClick={() => search(true)}>Use my location</button></div>
         </form><small>Place searches and map tiles use OpenStreetMap. Device coordinates are shared with the directory service only when you choose that option.</small>
-        {loading && <p role="status">Searching the directory…</p>}{error && <p role="alert">{error}</p>}
+        {loading && <p role="status" className="searching"><span className="spinner" aria-hidden="true" />Searching the directory…</p>}{error && <p role="alert">{error}</p>}
     </section>
     {center && <section className="card care-flow"><h2>Results near {area}</h2>
-        <div style={{height:'min(48vh, 400px)',position:'relative',zIndex:0}}><LeafletMap userLocation={center} hospitals={hospitals}/></div>
-        {hospitals.length === 0 ? <p>No facilities were returned for this search.</p> : <ul className="care-results">{hospitals.map((h,i) => <li key={h.place_id || i}>
+        <div className="map-frame"><LeafletMap userLocation={center} hospitals={hospitals}/></div>
+        {hospitals.length === 0 ? <p>No facilities were returned for this search.</p> : <ul className="care-results hospital-results">{hospitals.map((h,i) => <motion.li key={h.place_id || i} initial={{opacity:0, y:12}} animate={{opacity:1, y:0}} transition={{delay: Math.min(i, 10) * .05}}>
             <strong>{h.name}</strong><p>{h.address}</p><p>{h.distance}</p><div className="care-actions">{dialablePhone(h.phone) && <a href={'tel:'+dialablePhone(h.phone)}>Call {h.name}</a>}<a target="_blank" rel="noopener noreferrer" href={'https://www.google.com/maps/dir/?api=1&destination='+h.lat+','+h.lng}>Directions</a></div>
-        </li>)}</ul>}
+        </motion.li>)}</ul>}
     </section>}</AppLayout>;
 }
