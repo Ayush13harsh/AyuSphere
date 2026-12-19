@@ -527,6 +527,11 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 .orbit-dot { fill: var(--accent); filter: drop-shadow(0 0 1.2px var(--accent)); }
 .orbit-dot.dot-red { fill: var(--heart); filter: drop-shadow(0 0 2px var(--heart)); }
 @keyframes orbit-flow { to { stroke-dashoffset: -256; } }
+.heart-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: contrast(1.04); -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 48%, transparent 66%); mask-image: radial-gradient(circle at 50% 50%, #000 48%, transparent 66%); animation: beat 1.4s cubic-bezier(0.45, 0, 0.25, 1) infinite; transform-origin: 50% 55%; will-change: transform; user-select: none; -webkit-user-drag: none; }
+.heart-img.bloom { filter: saturate(1.4) blur(22px); opacity: 0.55; mix-blend-mode: screen; animation-name: beat-bloom; }
+.ecg { position: absolute; z-index: 2; left: 12%; width: 76%; bottom: 13%; height: 10%; overflow: visible; }
+.ecg path { fill: none; stroke: var(--heart); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(225, 29, 72, 0.9)); stroke-dasharray: 60 340; animation: ecg 2.8s linear infinite; }
+.ecg .ecg-base { stroke: rgba(255, 255, 255, 0.08); filter: none; stroke-dasharray: none; animation: none; }
 @keyframes beat { 0% { transform: scale(1); } 12% { transform: scale(1.032); } 22% { transform: scale(1.004); } 32% { transform: scale(1.02); } 58%, 100% { transform: scale(1); } }
 @keyframes beat-bloom { 0% { transform: scale(1); opacity: 0.38; } 12% { transform: scale(1.05); opacity: 0.62; } 32% { transform: scale(1.035); opacity: 0.52; } 62%, 100% { transform: scale(1); opacity: 0.38; } }
 @keyframes halo { 0%, 62%, 100% { opacity: 0.5; transform: scale(1); } 14% { opacity: 0.9; transform: scale(1.06); } 34% { opacity: 0.75; transform: scale(1.04); } }
