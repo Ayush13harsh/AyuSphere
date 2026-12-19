@@ -31,7 +31,7 @@ export function AuthProvider({ children }) {
     }, [router]);
     return <AuthContext.Provider value={{ login, logout }}>
         {error && <p className="alert alert-error" role="alert">{error}</p>}
-        {publicPages.has(pathname) || signedIn ? children : <main><p>Checking your session…</p><a href="tel:112">Call 112 in India</a></main>}
+        {publicPages.has(pathname) || signedIn ? children : <main className="loading-screen"><span className="loader-orb" aria-hidden="true" /><p>Checking your session…</p><a href="tel:112">Call 112 in India</a></main>}
     </AuthContext.Provider>;
 }
 export const useAuth = () => useContext(AuthContext);

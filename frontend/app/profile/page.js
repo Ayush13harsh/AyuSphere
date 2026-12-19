@@ -73,8 +73,10 @@ export default function Profile() {
             {error && <div className="alert alert-error">{error}</div>}
             {success && <div className="alert alert-success">{success}</div>}
 
-            <div className="card">
-                <form onSubmit={handleSave}>
+            <div className="card form-card">
+                <h2>Your health details</h2>
+                <p className="muted">These appear on your medical ID card.</p>
+                <form onSubmit={handleSave} className="form-grid">
                     <div className="form-group">
                         <label htmlFor="profile-name">Full Name</label>
                         <input id="profile-name" className="form-control" value={profile.name || ''} onChange={e => setProfile({ ...profile, name: e.target.value })} />
@@ -82,6 +84,9 @@ export default function Profile() {
                     <div className="form-group">
                         <label htmlFor="profile-blood">Blood Type</label>
                         <input id="profile-blood" className="form-control" value={profile.blood_type || ''} onChange={e => setProfile({ ...profile, blood_type: e.target.value })} placeholder="A+, B-, O+..." />
+                        <div className="chip-row" role="group" aria-label="Quick blood type">
+                            {['A+','A-','B+','B-','AB+','AB-','O+','O-'].map(t => <button type="button" key={t} className={'chip' + (profile.blood_type === t ? ' is-on' : '')} aria-pressed={profile.blood_type === t} onClick={() => setProfile({ ...profile, blood_type: t })}>{t}</button>)}
+                        </div>
                     </div>
                     <div className="form-group">
                         <label htmlFor="profile-allergies">Allergies</label>
@@ -95,32 +100,15 @@ export default function Profile() {
                         <label htmlFor="profile-conditions">Medical Conditions</label>
                         <input id="profile-conditions" className="form-control" value={profile.medical_conditions || ''} onChange={e => setProfile({ ...profile, medical_conditions: e.target.value })} />
                     </div>
-                    <button type="submit" disabled={!ready || saving} className="btn btn-primary">Save Profile</button>
+                    <button type="submit" disabled={!ready || saving} className="btn btn-primary form-submit">{saving ? 'Saving…' : 'Save profile'}</button>
                 </form>
             </div>
 
-            {/* Danger Zone */}
-            <div className="card" style={{ marginTop: '2rem', border: '1px solid #fee2e2', background: '#fff1f2' }}>
-                <h3 style={{ color: '#ef4444', marginBottom: '10px', fontSize: '1.2rem', fontWeight: 600 }}>Danger Zone</h3>
-                <p style={{ color: '#991b1b', fontSize: '0.9rem', marginBottom: '20px' }}>
-                    Permanently delete your account and all associated data. This action cannot be reversed.
-                </p>
-                <button
-                    onClick={handleDeleteAccount}
-                    disabled={isDeleting}
-                    style={{
-                        background: '#ef4444',
-                        color: 'white',
-                        border: 'none',
-                        padding: '10px 20px',
-                        borderRadius: '8px',
-                        cursor: isDeleting ? 'not-allowed' : 'pointer',
-                        fontWeight: 'bold',
-                        transition: 'background 0.2s',
-                        opacity: isDeleting ? 0.7 : 1
-                    }}
-                >
-                    {isDeleting ? 'Deleting Account...' : 'Delete My Account'}
+            <div className="card danger-zone">
+                <h2>Danger zone</h2>
+                <p>Permanently delete your account and all associated data. This action cannot be reversed.</p>
+                <button onClick={handleDeleteAccount} disabled={isDeleting} className="btn btn-danger">
+                    {isDeleting ? 'Deleting account…' : 'Delete my account'}
                 </button>
             </div>
         </AppLayout>

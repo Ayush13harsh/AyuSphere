@@ -1,5 +1,6 @@
 import "./globals.css";
 import InstallSupport from "./components/InstallSupport";
+import { MotionRoot } from "./components/Motion";
 import { AuthProvider } from "./contexts/AuthContext";
 
 export const metadata = {
@@ -8,12 +9,35 @@ export const metadata = {
     "Find hospitals, manage personal medical information, and share location alerts with saved contacts.",
 };
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#050d12" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f8f6" },
+  ],
+};
+
+// Set the saved theme before the first paint so the page never flashes.
+const themeScript = `try{document.documentElement.dataset.theme=localStorage.getItem("healthsos-theme")==="light"?"light":"dark"}catch(e){document.documentElement.dataset.theme="dark"}`;
+
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
+        <div className="aurora" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
         <InstallSupport />
-        <AuthProvider>{children}</AuthProvider>
+        <MotionRoot>
+          <AuthProvider>{children}</AuthProvider>
+        </MotionRoot>
       </body>
     </html>
   );

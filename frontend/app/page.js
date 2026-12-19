@@ -2,10 +2,28 @@
 import { useState, useEffect, Suspense } from "react";
 import { useAuth } from "./contexts/AuthContext";
 import Link from "next/link";
+import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
 import { Brand, Icon } from "./components/CareIcon";
-import HeartPlate from "./components/HeartPlate";
+import OrbStage from "./components/OrbStage";
+import { Reveal, Stagger, Tilt } from "./components/Motion";
 import { useSearchParams } from "next/navigation";
 import { API_URL, fetchWithRetry, getNetworkErrorMessage } from "./lib/api";
+
+const tools = [
+  { icon: "id", tone: "mint", title: "Medical ID", detail: "Allergies, medicines and conditions on a card you can show a clinician in seconds.", path: "/medical-id" },
+  { icon: "people", tone: "coral", title: "Trusted contacts", detail: "Keep the right numbers close and choose when to text them your location.", path: "/contacts" },
+  { icon: "map", tone: "sky", title: "Hospital map", detail: "Find nearby facilities, get directions and call a listed number before you travel.", path: "/hospitals" },
+  { icon: "pin", tone: "violet", title: "Symptom checker", detail: "Turn what you feel into a clear visit summary and the right department.", path: "/symptom-checker" },
+  { icon: "notes", tone: "amber", title: "Measurement review", detail: "Check blood pressure ranges and BMI against trusted references.", path: "/risk-assessment" },
+  { icon: "guide", tone: "mint", title: "Health chat", detail: "Ask how to find care or use your workspace, any time.", path: "/chatbot" },
+];
+const steps = [
+  ["Save what matters", "Add your blood type, allergies, medicines and the people to call."],
+  ["Find care fast", "Search a city or share your location to see hospitals on a live map."],
+  ["Reach your people", "Confirm one alert and your saved contacts get your location by SMS."],
+];
+const ticker = ["Medical ID", "Trusted contacts", "Hospital map", "Location alerts", "Symptom checker", "Visit notes", "Works on phone and web", "Dark and light themes"];
+const headline = ["Care", "starts"];
 
 function HomeContent() {
   const searchParams = useSearchParams();
@@ -181,183 +199,171 @@ function HomeContent() {
       : signup
         ? "Continue"
         : "Send reset code";
-  const tools = [
-    {
-      icon: "id",
-      title: "Medical ID",
-      detail:
-        "Keep allergies, medicines and health conditions in a card you can show to a clinician.",
-      path: "/medical-id",
-    },
-    {
-      icon: "people",
-      title: "Trusted contacts",
-      detail:
-        "Keep the right numbers close and choose when to share your location by text.",
-      path: "/contacts",
-    },
-    {
-      icon: "map",
-      title: "Hospital directory",
-      detail:
-        "Find nearby facilities, open directions and call a listed number before you travel.",
-      path: "/hospitals",
-    },
-  ];
   function choose(path) {
     setDestination(path);
     if (authMode !== "login") resetState("login");
   }
+  function startSignup() {
+    setDestination("/dashboard");
+    resetState("signup");
+  }
   return (
-    <div className="public-site">
+    <div className="public-site" id="top">
       <a className="skip-link" href="#access">
         Skip to sign in
       </a>
-      <header className="public-header">
-        <div className="header-inner">
-          <a href="#top" className="wordmark" aria-label="AyuSphere home">
-            <Brand />
-          </a>
-          <nav className="site-links" aria-label="Website navigation">
-            <a href="#care-tools">Care tools</a>
-            <Link href="/privacy">Privacy</Link>
-          </nav>
-          <div className="header-actions">
-            <a href="tel:112" className="call-link">
-              <Icon name="call" size={16} />
-              <span>
-                Call 112 <small>· India</small>
-              </span>
-            </a>
-            <a
-              href="#access"
-              className="header-signin"
-              onClick={() => choose("/dashboard")}
-            >
-              Sign in <Icon name="arrow" size={16} />
-            </a>
-          </div>
-        </div>
-      </header>
-      <main id="top" className="public-main">
+      <SiteHeader onSignIn={() => choose("/dashboard")} />
+      <main>
         <section className="landing-hero" aria-labelledby="hero-title">
           <div className="hero-inner">
             <div className="hero-copy">
-              <p className="eyebrow hero-label">
-                <span /> Personal health workspace
-              </p>
+              <motion.p className="hero-label" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+                <span className="live-dot" aria-hidden="true" /> Personal health workspace
+              </motion.p>
               <h1 id="hero-title">
-                Care starts
-                <br />
-                <em>before the call.</em>
+                <span className="sr-only">Care starts before the call.</span>
+                <span aria-hidden="true" className="headline">
+                  {headline.map((word, i) => (
+                    <motion.span key={word} className="word" initial={{ opacity: 0, y: "0.6em", rotateX: -60 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} transition={{ delay: 0.15 + i * 0.12, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}>
+                      {word}
+                    </motion.span>
+                  ))}
+                  <motion.em initial={{ opacity: 0, y: "0.5em" }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
+                    before the call.
+                  </motion.em>
+                </span>
               </h1>
-              <p className="hero-description">
-                Keep your medical ID, the people you trust, and a map to nearby
-                care in one place.
-              </p>
-              <div className="hero-actions">
-                <a
-                  className="btn hero-primary"
-                  href="#access"
-                  onClick={() => choose("/dashboard")}
-                >
+              <motion.p className="hero-description" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}>
+                Your medical ID, the people you trust and a live map to nearby care, in one calm place on your phone and the web.
+              </motion.p>
+              <motion.div className="hero-actions" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.85 }}>
+                <a className="btn btn-glow" href="#access" onClick={() => choose("/dashboard")}>
                   Open my workspace <Icon name="arrow" size={18} />
                 </a>
-                <a className="hero-secondary" href="#care-tools">
-                  Explore care tools <span aria-hidden="true">↓</span>
+                <a className="btn btn-ghost" href="#access" onClick={startSignup}>
+                  Create a free account
                 </a>
-              </div>
-            </div>
-            <HeartPlate />
-          </div>
-        </section>
-        <section
-          className="landing-section tools-section"
-          id="care-tools"
-          aria-labelledby="tools-title"
-        >
-          <div className="section-heading">
-            <h2 id="tools-title">Your care tools</h2>
-            <span className="section-rule" />
-          </div>
-          <div className="feature-grid">
-            {tools.map((item) => (
-              <a
-                href="#access"
-                className="feature"
-                key={item.path}
-                onClick={() => choose(item.path)}
-              >
-                <span className={"feature-icon icon-" + item.icon}>
-                  <Icon name={item.icon} size={28} />
+              </motion.div>
+              <motion.a href="tel:112" className="hero-sos" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.05 }}>
+                <span className="sos-ring" aria-hidden="true"><Icon name="call" size={16} /></span>
+                <span>
+                  <strong>Emergency? Call 112</strong>
+                  <small>No account needed · India</small>
                 </span>
-                <div>
-                  <h3>{item.title}</h3>
-                  <p>{item.detail}</p>
-                </div>
-                <Icon name="northeast" size={17} />
-              </a>
+              </motion.a>
+            </div>
+            <div className="hero-visual">
+              <OrbStage className="hero-orb" label="A glowing sphere with a heartbeat pulse, circled by orbit rings" />
+              {[
+                ["id", "Medical ID", "/medical-id", "chip-a"],
+                ["map", "Nearby care", "/hospitals", "chip-b"],
+                ["people", "Trusted contacts", "/contacts", "chip-c"],
+              ].map(([icon, text, path, pos], i) => (
+                <motion.a
+                  key={path}
+                  href="#access"
+                  onClick={() => choose(path)}
+                  className={"float-chip " + pos}
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1, y: [0, -8, 0] }}
+                  transition={{ opacity: { delay: 1 + i * 0.15 }, scale: { delay: 1 + i * 0.15 }, y: { duration: 4 + i, repeat: Infinity, ease: "easeInOut" } }}
+                >
+                  <Icon name={icon} size={16} /> {text}
+                </motion.a>
+              ))}
+            </div>
+          </div>
+          <a href="#care-tools" className="scroll-cue" aria-label="Scroll to care tools">
+            <span />
+          </a>
+        </section>
+
+        <div className="ticker" aria-hidden="true">
+          <div className="ticker-track">
+            {[...ticker, ...ticker].map((item, i) => (
+              <span key={i}>
+                <i /> {item}
+              </span>
             ))}
           </div>
+        </div>
+
+        <section className="landing-section tools-section" id="care-tools" aria-labelledby="tools-title">
+          <Reveal className="section-heading">
+            <p className="eyebrow">Everything in one place</p>
+            <h2 id="tools-title">
+              Your care tools, <em>ready when you are.</em>
+            </h2>
+          </Reveal>
+          <Stagger className="feature-grid">
+            {tools.map((item) => (
+              <Tilt as="a" href="#access" className={"feature tone-" + item.tone} key={item.path} onClick={() => choose(item.path)}>
+                <span className="feature-icon">
+                  <Icon name={item.icon} size={26} />
+                </span>
+                <h3>{item.title}</h3>
+                <p>{item.detail}</p>
+                <span className="feature-go">
+                  Open <Icon name="northeast" size={15} />
+                </span>
+              </Tilt>
+            ))}
+          </Stagger>
         </section>
-        <section
-          id="access"
-          tabIndex="-1"
-          className="landing-section access-section"
-          aria-labelledby="access-title"
-        >
-          <div className="access-intro">
+
+        <HowItWorks />
+
+        <section id="access" tabIndex="-1" className="landing-section access-section" aria-labelledby="access-title">
+          <Reveal className="access-intro">
             <span className="eyebrow">
               <Icon name="lock" size={15} /> Account access
             </span>
             <h2>
-              Your personal
-              <br />
-              <em>care space.</em>
+              Your personal <em>care space.</em>
             </h2>
-            <p>
-              Sign in to manage your details. You can open the emergency dialer
-              without an account.
-            </p>
+            <p>Sign in to manage your details. You can open the emergency dialer without an account.</p>
             <div className="dial-note">
-              <Icon name="call" />
+              <span className="sos-ring" aria-hidden="true"><Icon name="call" /></span>
               <div>
                 <a href="tel:112">Call 112 in India</a>
-                <p>
-                  Use a phone if your computer cannot place calls. Outside
-                  India, dial your local emergency number. AyuSphere does not
-                  dispatch ambulances.
-                </p>
+                <p>Use a phone if your computer cannot place calls. Outside India, dial your local emergency number. AyuSphere does not dispatch ambulances.</p>
               </div>
             </div>
-          </div>
-          <div className="auth-panel">
-            <h2 id="access-title">{title}</h2>
-            <p>{subtitle}</p>
-            {error && (
-              <div role="alert" className="alert alert-error">
-                {error}
+          </Reveal>
+          <Reveal className="auth-panel" delay={0.1}>
+            {authMode !== "forgot" && !isOtpSent && (
+              <div className="segmented" role="group" aria-label="Choose sign in or sign up">
+                {[["login", "Sign in"], ["signup", "Create account"]].map(([mode, text]) => (
+                  <button key={mode} type="button" aria-pressed={authMode === mode} onClick={() => authMode !== mode && resetState(mode)}>
+                    {authMode === mode && <motion.span layoutId="seg-pill" className="seg-pill" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                    <span>{text}</span>
+                  </button>
+                ))}
               </div>
             )}
-            {success && (
-              <div role="status" className="alert alert-success">
-                {success}
-              </div>
-            )}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div key={authMode + String(isOtpSent)} initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -18 }} transition={{ duration: 0.28 }}>
+                <h2 id="access-title">{title}</h2>
+                <p className="auth-sub">{subtitle}</p>
+              </motion.div>
+            </AnimatePresence>
+            <AnimatePresence>
+              {error && (
+                <motion.div role="alert" className="alert alert-error" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}>
+                  {error}
+                </motion.div>
+              )}
+              {success && (
+                <motion.div role="status" className="alert alert-success" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}>
+                  {success}
+                </motion.div>
+              )}
+            </AnimatePresence>
             <form onSubmit={handleSubmit}>
               {(!isOtpSent || loginMode) && (
                 <div className="form-group">
                   <label htmlFor="auth-email">Email address</label>
-                  <input
-                    id="auth-email"
-                    type="email"
-                    className="form-control"
-                    placeholder="you@example.com"
-                    autoComplete="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
+                  <input id="auth-email" type="email" className="form-control" placeholder="you@example.com" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
                 </div>
               )}
               {(loginMode || (signup && !isOtpSent)) && (
@@ -365,93 +371,46 @@ function HomeContent() {
                   <div className="field-heading">
                     <label htmlFor="auth-password">Password</label>
                     {loginMode && (
-                      <button
-                        type="button"
-                        className="text-button"
-                        onClick={() => resetState("forgot")}
-                      >
+                      <button type="button" className="text-button" onClick={() => resetState("forgot")}>
                         Forgot password?
                       </button>
                     )}
                   </div>
-                  <input
-                    id="auth-password"
-                    type="password"
-                    className="form-control"
-                    required
-                    minLength={loginMode ? 1 : 8}
-                    autoComplete={
-                      loginMode ? "current-password" : "new-password"
-                    }
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
+                  <input id="auth-password" type="password" className="form-control" required minLength={loginMode ? 1 : 8} autoComplete={loginMode ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
                 </div>
               )}
               {isOtpSent && !loginMode && (
                 <div className="form-group">
                   <label htmlFor="auth-code">Verification code</label>
-                  <input
-                    id="auth-code"
-                    className="form-control"
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value)}
-                    required
-                    maxLength={6}
-                    minLength={6}
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    pattern="[0-9]{6}"
-                  />
+                  <input id="auth-code" className="form-control otp-input" value={otp} onChange={(e) => setOtp(e.target.value)} required maxLength={6} minLength={6} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" placeholder="••••••" />
                 </div>
               )}
               {isOtpSent && authMode === "forgot" && (
                 <div className="form-group">
                   <label htmlFor="auth-new">New password</label>
-                  <input
-                    id="auth-new"
-                    className="form-control"
-                    type="password"
-                    autoComplete="new-password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    required
-                    minLength={8}
-                  />
+                  <input id="auth-new" className="form-control" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={8} />
                 </div>
               )}
-              {((signup && !isOtpSent) ||
-                (authMode === "forgot" && isOtpSent)) && (
-                <p className="field-help">
-                  Use at least 8 characters including an uppercase letter, a
-                  lowercase letter and a number.
-                </p>
+              {((signup && !isOtpSent) || (authMode === "forgot" && isOtpSent)) && (
+                <p className="field-help">Use at least 8 characters including an uppercase letter, a lowercase letter and a number.</p>
               )}
-              <button
-                className="btn btn-primary auth-submit"
-                type="submit"
-                disabled={loading}
-              >
+              <motion.button className="btn btn-glow auth-submit" type="submit" disabled={loading} whileTap={{ scale: 0.97 }}>
+                {loading ? <span className="spinner" aria-hidden="true" /> : null}
                 {loading ? "Please wait…" : label}
-                <Icon name="arrow" size={17} />
-              </button>
+                {!loading && <Icon name="arrow" size={17} />}
+              </motion.button>
             </form>
-            <button
-              type="button"
-              className="text-button auth-switch"
-              onClick={() => resetState(loginMode ? "signup" : "login")}
-            >
-              {loginMode ? "Create a new account" : "Back to sign in"}
-            </button>
-          </div>
+            {(authMode === "forgot" || isOtpSent) && (
+              <button type="button" className="text-button auth-switch" onClick={() => resetState("login")}>
+                Back to sign in
+              </button>
+            )}
+          </Reveal>
         </section>
       </main>
       <footer className="site-footer">
         <Brand />
-        <nav
-          className="owner-links"
-          aria-label="Project and account information"
-        >
+        <nav className="owner-links" aria-label="Project and account information">
           <a href="https://www.linkedin.com/in/ayush13harsh/" rel="noreferrer">
             Ayush Harsh
           </a>
@@ -467,11 +426,74 @@ function HomeContent() {
   );
 }
 
+function SiteHeader({ onSignIn }) {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return (
+    <header className={"public-header" + (scrolled ? " is-scrolled" : "")}>
+      <div className="header-inner">
+        <a href="#top" className="wordmark" aria-label="AyuSphere home">
+          <Brand />
+        </a>
+        <nav className="site-links" aria-label="Website navigation">
+          <a href="#care-tools">Care tools</a>
+          <a href="#how">How it works</a>
+          <Link href="/privacy">Privacy</Link>
+        </nav>
+        <div className="header-actions">
+          <a href="tel:112" className="call-link">
+            <span className="live-dot red" aria-hidden="true" />
+            <span>
+              Call 112 <small>· India</small>
+            </span>
+          </a>
+          <a href="#access" className="header-signin" onClick={onSignIn}>
+            Sign in <Icon name="arrow" size={16} />
+          </a>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function HowItWorks() {
+  const { scrollYProgress } = useScroll();
+  const fill = useTransform(scrollYProgress, [0.25, 0.7], ["0%", "100%"]);
+  return (
+    <section className="landing-section how-section" id="how" aria-labelledby="how-title">
+      <Reveal className="section-heading">
+        <p className="eyebrow">How it works</p>
+        <h2 id="how-title">
+          Three steps, <em>set up once.</em>
+        </h2>
+      </Reveal>
+      <div className="how-steps">
+        <div className="how-line" aria-hidden="true">
+          <motion.i style={{ width: fill }} />
+        </div>
+        {steps.map(([title, text], i) => (
+          <Reveal key={title} className="how-step" delay={i * 0.12}>
+            <span className="how-num">0{i + 1}</span>
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function Home() {
   return (
     <Suspense
       fallback={
         <main className="loading-screen">
+          <span className="loader-orb" aria-hidden="true" />
           Opening AyuSphere… <a href="tel:112">Call 112 in India</a>
         </main>
       }

@@ -2,10 +2,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "../contexts/AuthContext";
 import { Brand, Icon } from "./CareIcon";
+import { applyTheme, useTheme } from "./useTheme";
 
-const pages = [
+export const pages = [
   ["/dashboard", "Overview", "home"],
   ["/medical-id", "Medical ID", "id"],
   ["/contacts", "Contacts", "people"],
@@ -16,26 +18,30 @@ const pages = [
   ["/chatbot", "Health chat", "guide"],
   ["/profile", "Profile", "profile"],
 ];
+const mobileMain = ["/dashboard", "/hospitals", "/contacts", "/medical-id"];
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+}
+
 export default function AppLayout({ children, title }) {
   const { logout } = useAuth();
   const pathname = usePathname();
-  const [dark, setDark] = useState(false);
+  const theme = useTheme();
+  const [sheet, setSheet] = useState(false);
+  const [hello, setHello] = useState("Welcome back");
+  useEffect(() => setHello(greeting()), []);
+  useEffect(() => setSheet(false), [pathname]);
   useEffect(() => {
-    try {
-      const enabled = localStorage.getItem("healthsos-theme") === "dark";
-      setDark(enabled);
-      document.documentElement.dataset.theme = enabled ? "dark" : "light";
-    } catch {}
-  }, []);
-  function toggle() {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.dataset.theme = next ? "dark" : "light";
-    try {
-      localStorage.setItem("healthsos-theme", next ? "dark" : "light");
-    } catch {}
-  }
+    if (!sheet) return;
+    const onKey = (e) => e.key === "Escape" && setSheet(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sheet]);
+  const toggle = () => applyTheme(theme === "dark" ? "light" : "dark");
   const overview = pathname === "/dashboard";
+  const current = pages.find(([p]) => p === pathname);
   return (
     <div className="workspace">
       <a className="skip-link" href="#workspace-main">
@@ -47,24 +53,20 @@ export default function AppLayout({ children, title }) {
         </Link>
         <div className="header-actions">
           <a className="call-link" href="tel:112">
-            <Icon name="call" size={16} />
+            <span className="live-dot red" aria-hidden="true" />
             Call 112 <small>· India</small>
           </a>
-          <button
+          <motion.button
             type="button"
-            title={dark ? "Use light theme" : "Use dark theme"}
-            aria-label={dark ? "Use light theme" : "Use dark theme"}
+            title={theme === "dark" ? "Use light theme" : "Use dark theme"}
+            aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"}
             className="icon-button"
             onClick={toggle}
+            whileTap={{ rotate: 180, scale: 0.9 }}
           >
-            <Icon name="theme" />
-          </button>
-          <button
-            type="button"
-            onClick={logout}
-            aria-label="Sign out"
-            className="signout"
-          >
+            <Icon name={theme === "dark" ? "sun" : "moon"} />
+          </motion.button>
+          <button type="button" onClick={logout} aria-label="Sign out" className="signout">
             <Icon name="exit" size={16} />
             <span>Sign out</span>
           </button>
@@ -75,57 +77,115 @@ export default function AppLayout({ children, title }) {
           <p className="eyebrow">Workspace</p>
           <nav aria-label="Workspace tools">
             {pages.map(([path, label, icon]) => (
-              <Link
-                key={path}
-                href={path}
-                aria-current={pathname === path ? "page" : undefined}
-              >
+              <Link key={path} href={path} aria-current={pathname === path ? "page" : undefined}>
+                {pathname === path && <motion.span layoutId="side-pill" className="nav-pill" transition={{ type: "spring", stiffness: 380, damping: 32 }} />}
                 <Icon name={icon} size={18} />
-                {label}
+                <span>{label}</span>
               </Link>
             ))}
           </nav>
+          <a className="side-sos" href="tel:112">
+            <span className="sos-ring" aria-hidden="true"><Icon name="call" size={16} /></span>
+            <span>
+              <strong>Emergency</strong>
+              <small>Call 112 in India</small>
+            </span>
+          </a>
         </aside>
-        <main className="workspace-main" id="workspace-main">
-          <div
-            className={"work-heading" + (overview ? " overview-heading" : "")}
-          >
+        <motion.main
+          className="workspace-main"
+          id="workspace-main"
+          key={pathname}
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <div className={"work-heading" + (overview ? " overview-heading" : "")}>
             <div>
               {overview ? (
-                <p className="eyebrow">Personal health workspace</p>
+                <p className="eyebrow">{hello}</p>
               ) : (
                 <Link href="/dashboard" className="breadcrumb">
-                  ← Overview
+                  <Icon name="back" size={15} /> Overview
                 </Link>
               )}
-              <h1>{overview ? "Care overview" : title}</h1>
-              {overview && (
-                <p>Your contacts, health details and nearby care.</p>
-              )}
+              <h1>
+                {!overview && current && (
+                  <span className="heading-glyph" aria-hidden="true">
+                    <Icon name={current[2]} size={22} />
+                  </span>
+                )}
+                {overview ? "Care overview" : title}
+              </h1>
+              {overview && <p>Your contacts, health details and nearby care.</p>}
             </div>
-            {overview && (
-              <img src="/heart-atlas.webp" width="145" height="145" alt="" />
-            )}
           </div>
-          {children}
+          <div className="page-stack">{children}</div>
           <footer className="care-foot">
             <Link href="/privacy">Privacy</Link>
             <Link href="/delete-account">Delete account</Link>
           </footer>
-        </main>
+        </motion.main>
       </div>
       <nav className="mobile-nav" aria-label="Main navigation">
-        {[pages[0], pages[1], pages[2], pages[8]].map(([path, label, icon]) => (
-          <Link
-            key={path}
-            href={path}
-            aria-current={pathname === path ? "page" : undefined}
-          >
-            <Icon name={icon} size={19} />
-            {label}
-          </Link>
-        ))}
+        {mobileMain.map((path) => {
+          const [, label, icon] = pages.find(([p]) => p === path);
+          const on = pathname === path;
+          return (
+            <Link key={path} href={path} aria-current={on ? "page" : undefined}>
+              {on && <motion.span layoutId="mobile-pill" className="nav-pill" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+              <Icon name={icon} size={20} />
+              <span>{label.replace("Find hospitals", "Hospitals")}</span>
+            </Link>
+          );
+        })}
+        <button type="button" onClick={() => setSheet(true)} aria-expanded={sheet} aria-controls="more-sheet">
+          <Icon name="grid" size={20} />
+          <span>More</span>
+        </button>
       </nav>
+      <AnimatePresence>
+        {sheet && (
+          <>
+            <motion.div className="sheet-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSheet(false)} />
+            <motion.div
+              id="more-sheet"
+              className="more-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label="All tools"
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", stiffness: 340, damping: 34 }}
+              drag="y"
+              dragConstraints={{ top: 0, bottom: 0 }}
+              dragElastic={{ top: 0, bottom: 0.6 }}
+              onDragEnd={(_, info) => info.offset.y > 90 && setSheet(false)}
+            >
+              <span className="sheet-grip" aria-hidden="true" />
+              <div className="sheet-grid">
+                {pages.map(([path, label, icon], i) => (
+                  <motion.div key={path} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 * i }}>
+                    <Link href={path} aria-current={pathname === path ? "page" : undefined} onClick={() => setSheet(false)}>
+                      <span className="tool-glyph"><Icon name={icon} size={20} /></span>
+                      {label}
+                    </Link>
+                  </motion.div>
+                ))}
+              </div>
+              <div className="sheet-actions">
+                <button type="button" className="btn btn-outline" onClick={toggle}>
+                  <Icon name={theme === "dark" ? "sun" : "moon"} size={16} /> {theme === "dark" ? "Light theme" : "Dark theme"}
+                </button>
+                <button type="button" className="btn btn-outline" onClick={logout}>
+                  <Icon name="exit" size={16} /> Sign out
+                </button>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

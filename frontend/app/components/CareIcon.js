@@ -70,6 +70,26 @@ const paths = {
       <path d="M10 4H4v16h6m-1-8h12m-4-4 4 4-4 4" />
     </>
   ),
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4" />
+    </>
+  ),
+  moon: <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" />,
+  grid: (
+    <>
+      <rect x="3" y="3" width="7" height="7" rx="2" />
+      <rect x="14" y="3" width="7" height="7" rx="2" />
+      <rect x="3" y="14" width="7" height="7" rx="2" />
+      <rect x="14" y="14" width="7" height="7" rx="2" />
+    </>
+  ),
+  back: <path d="M20 12H5m6-6-6 6 6 6" />,
+  shield: <path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6Z" />,
+  spark: <path d="M12 3v5m0 8v5M3 12h5m8 0h5M6 6l3 3m6 6 3 3M6 18l3-3m6-6 3-3" />,
+  edit: <path d="M4 20h4L19 9l-4-4L4 16Zm10-14 4 4" />,
+  trash: <path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13" />,
   pause: <path d="M8 5v14m8-14v14" />,
   play: <path d="m8 5 11 7-11 7Z" />,
 };
@@ -94,7 +114,8 @@ export function Brand() {
   return (
     <span className="brand">
       <svg width="34" height="34" aria-hidden="true" viewBox="0 0 40 40">
-        <rect width="40" height="40" rx="12" fill="#086357" />
+        <defs><linearGradient id="ayu-g" x1="0" y1="0" x2="40" y2="40"><stop offset="0" stopColor="#0fd1a6" /><stop offset="1" stopColor="#0a5c72" /></linearGradient></defs>
+        <rect width="40" height="40" rx="12" fill="url(#ayu-g)" />
         <g fill="none" stroke="#ccf4cf" strokeWidth="2.1">
           <ellipse
             cx="20"
