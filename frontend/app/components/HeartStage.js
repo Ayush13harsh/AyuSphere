@@ -1,30 +1,32 @@
 "use client";
-// Hero visual: a realistic anatomical heart held inside a glass sphere, with
-// two orbit rings that pass behind the sphere and come round in front of it.
-// Each ring is drawn twice: its far half behind the sphere (dim) and its near
-// half in front (bright), so the heart reads as sitting inside real 3D space.
-// Pure image, SVG and CSS, so it works on every phone and in the Android
-// WebView without WebGL. Reduced motion stops every animation.
+// Hero visual: a realistic anatomical heart floating on its own with a soft
+// glow, circled by transparent orbit rings. Three glass "satellites" (each a
+// different shape and tint) travel round the heart in 3D: they grow and come
+// in front of it on the near side of the orbit, and shrink, dim and pass
+// behind it on the far side. Hovering or focusing a satellite pauses the
+// orbit so it is easy to press. Works without WebGL; reduced motion keeps
+// everything still in a fixed arrangement.
 
-import { useEffect, useRef } from "react";
-import { motion, useMotionValue, useSpring, useReducedMotion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { motion, useAnimationFrame, useMotionValue, useSpring, useReducedMotion } from "framer-motion";
+import AnimatedIcon from "./AnimatedIcon";
 
 const ECG =
   "M0 30 L70 30 L80 30 L88 22 L96 30 L112 30 L120 36 L130 2 L140 50 L148 30 L168 30 L180 24 L194 30 L400 30";
 
-// Two tilted orbits. rx/ry are the ellipse radii, tilt its angle.
-const ORBITS = [
-  { rx: 47, ry: 13, tilt: -16, dur: 14, dots: [{ cls: "dot-a" }, { cls: "dot-red", begin: -7 }] },
-  { rx: 44, ry: 10, tilt: 22, dur: 19, dots: [{ cls: "dot-a", begin: -4 }] },
+// The orbit the satellites ride: radii as % of the stage, tilted a little.
+const ORBIT = { rx: 46, ry: 15, tilt: -12, period: 34 };
+const RINGS = [
+  { rx: 47, ry: 14, tilt: -12, dur: 16, dots: [{ cls: "dot-a" }, { cls: "dot-red", begin: -8 }] },
+  { rx: 42, ry: 9, tilt: 24, dur: 21, dots: [{ cls: "dot-a", begin: -5 }] },
 ];
 
 function ellipsePath(rx, ry) {
   return `M ${50 - rx} 50 a ${rx} ${ry} 0 1 0 ${rx * 2} 0 a ${rx} ${ry} 0 1 0 ${-rx * 2} 0`;
 }
 
-// layer = "back" shows the far half of each orbit, "front" the near half.
-function Orbits({ layer }) {
-  const clip = "orbit-clip-" + layer;
+function Rings({ layer }) {
+  const clip = "ring-clip-" + layer;
   return (
     <svg className={"heart-orbits " + layer} viewBox="0 0 100 100" aria-hidden="true">
       <defs>
@@ -32,7 +34,7 @@ function Orbits({ layer }) {
           {layer === "back" ? <rect x="-10" y="-10" width="120" height="60" /> : <rect x="-10" y="50" width="120" height="60" />}
         </clipPath>
       </defs>
-      {ORBITS.map((o, i) => {
+      {RINGS.map((o, i) => {
         const d = ellipsePath(o.rx, o.ry);
         return (
           <g key={i} transform={`rotate(${o.tilt} 50 50)`}>
@@ -40,7 +42,7 @@ function Orbits({ layer }) {
               <path className="orbit-line" d={d} />
               <path className="orbit-flow" d={d} style={{ animationDuration: o.dur * 0.6 + "s" }} />
               {o.dots.map((dot, j) => (
-                <circle key={j} className={"orbit-dot " + dot.cls} r={dot.cls === "dot-red" ? 1.5 : 1.15}>
+                <circle key={j} className={"orbit-dot " + dot.cls} r={dot.cls === "dot-red" ? 1.4 : 1.05}>
                   <animateMotion dur={o.dur + "s"} begin={(dot.begin || 0) + "s"} repeatCount="indefinite" path={d} />
                 </circle>
               ))}
@@ -52,13 +54,71 @@ function Orbits({ layer }) {
   );
 }
 
-export default function HeartStage({ className = "" }) {
+function place(angle) {
+  const t = (ORBIT.tilt * Math.PI) / 180;
+  const ex = Math.cos(angle) * ORBIT.rx;
+  const ey = Math.sin(angle) * ORBIT.ry;
+  const x = 50 + ex * Math.cos(t) - ey * Math.sin(t);
+  const y = 50 + ex * Math.sin(t) + ey * Math.cos(t);
+  const depth = (Math.sin(angle) + 1) / 2; // 0 = far side, 1 = near side
+  return { x, y, depth, front: Math.sin(angle) > 0 };
+}
+
+function Satellite({ item, index, total, clock, paused, setPaused, still }) {
+  const ref = useRef(null);
+  const offset = (index / total) * Math.PI * 2 + 0.6;
+  const apply = (angle) => {
+    const el = ref.current;
+    if (!el) return;
+    const p = place(angle);
+    el.style.left = p.x + "%";
+    el.style.top = p.y + "%";
+    el.style.setProperty("--depth", p.depth.toFixed(3));
+    el.style.zIndex = p.front ? "6" : "1";
+  };
+  useEffect(() => {
+    apply(still ? [2.3, 0.75, 4.1][index % 3] : offset);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [still]);
+  useAnimationFrame(() => {
+    if (still) return;
+    apply(offset + clock.current);
+  });
+  return (
+    <a
+      ref={ref}
+      href={item.href || "#access"}
+      onClick={item.onClick}
+      className={"satellite sat-" + item.shape}
+      onPointerEnter={() => setPaused(true)}
+      onPointerLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      aria-label={item.label}
+      data-paused={paused ? "true" : undefined}
+    >
+      <span className="sat-body">
+        <AnimatedIcon name={item.icon} size={item.shape === "orb" ? 40 : 36} className="sat-art" />
+        <span className="sat-label">{item.label}</span>
+      </span>
+    </a>
+  );
+}
+
+export default function HeartStage({ className = "", satellites = [] }) {
   const ref = useRef(null);
   const reduce = useReducedMotion();
+  const [paused, setPaused] = useState(false);
+  const clock = useRef(0);
   const rx = useMotionValue(0);
   const ry = useMotionValue(0);
   const rotateX = useSpring(rx, { stiffness: 90, damping: 20 });
   const rotateY = useSpring(ry, { stiffness: 90, damping: 20 });
+
+  useAnimationFrame((_, delta) => {
+    if (reduce || paused) return;
+    clock.current += (Math.min(delta, 64) / 1000) * ((Math.PI * 2) / ORBIT.period);
+  });
 
   useEffect(() => {
     if (reduce) return undefined;
@@ -72,43 +132,29 @@ export default function HeartStage({ className = "" }) {
       ry.set(Math.max(-1, Math.min(1, x)) * 12);
       rx.set(Math.max(-1, Math.min(1, y)) * -8);
     };
-    const onLeave = () => {
-      rx.set(0);
-      ry.set(0);
-    };
     window.addEventListener("pointermove", onMove, { passive: true });
-    document.addEventListener("pointerleave", onLeave);
-    return () => {
-      window.removeEventListener("pointermove", onMove);
-      document.removeEventListener("pointerleave", onLeave);
-    };
+    return () => window.removeEventListener("pointermove", onMove);
   }, [reduce, rx, ry]);
 
   return (
     <div ref={ref} className={"heart-stage " + className}>
       <div className="heart-aura" aria-hidden="true" />
-      <Orbits layer="back" />
-      <div className="heart-sphere">
+      <Rings layer="back" />
+      <div className="heart-core">
         <div className="heart-halo" aria-hidden="true" />
         <motion.div className="heart-tilt" style={{ rotateX, rotateY, transformPerspective: 900 }}>
-          <img className="heart-img bloom" src="/heart-crimson.webp" alt="" aria-hidden="true" draggable="false" />
-          <img
-            className="heart-img"
-            src="/heart-crimson.webp"
-            alt="A realistic human heart, beating"
-            width="930"
-            height="930"
-            draggable="false"
-            fetchPriority="high"
-          />
+          <img className="heart-img bloom" src="/heart-glow.webp" alt="" aria-hidden="true" draggable="false" />
+          <img className="heart-img" src="/heart-glow.webp" alt="A realistic human heart, beating" width="760" height="760" draggable="false" fetchPriority="high" />
         </motion.div>
         <svg className="ecg" viewBox="0 0 400 52" preserveAspectRatio="none" aria-hidden="true">
           <path className="ecg-base" d={ECG} />
           <path d={ECG} />
         </svg>
-        <div className="heart-gloss" aria-hidden="true" />
       </div>
-      <Orbits layer="front" />
+      <Rings layer="front" />
+      {satellites.map((item, i) => (
+        <Satellite key={item.label} item={item} index={i} total={satellites.length} clock={clock} paused={paused} setPaused={setPaused} still={reduce} />
+      ))}
     </div>
   );
 }

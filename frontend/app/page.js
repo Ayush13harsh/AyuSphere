@@ -265,24 +265,13 @@ function HomeContent() {
               </motion.a>
             </motion.div>
             <motion.div className="hero-visual" style={reduce ? undefined : { y: heartY, scale: heartScale, rotateX: heartTurn, transformPerspective: 1200 }}>
-              <HeartStage />
-              {[
-                ["id", "Medical ID", "/medical-id", "chip-a"],
-                ["pin", "Nearby care", "/hospitals", "chip-b"],
-                ["people", "Trusted contacts", "/contacts", "chip-c"],
-              ].map(([icon, text, path, pos], i) => (
-                <motion.a
-                  key={path}
-                  href="#access"
-                  onClick={() => choose(path)}
-                  className={"float-chip " + pos}
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1, y: [0, -8, 0] }}
-                  transition={{ opacity: { delay: 1 + i * 0.15 }, scale: { delay: 1 + i * 0.15 }, y: { duration: 4 + i, repeat: Infinity, ease: "easeInOut" } }}
-                >
-                  <AnimatedIcon name={icon} size={30} className="chip-art" /> {text}
-                </motion.a>
-              ))}
+              <HeartStage
+                satellites={[
+                  { icon: "id", label: "Medical ID", shape: "hex", onClick: () => choose("/medical-id") },
+                  { icon: "pin", label: "Nearby care", shape: "orb", onClick: () => choose("/hospitals") },
+                  { icon: "people", label: "Trusted contacts", shape: "card", onClick: () => choose("/contacts") },
+                ]}
+              />
             </motion.div>
           </div>
           <a href="#care-tools" className="scroll-cue" aria-label="Scroll to care tools">
