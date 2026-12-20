@@ -6,7 +6,7 @@ export async function fetchWithRetry(url, options = {}) {
     const attempts = method === 'GET' ? 2 : 1;
     for (let i = 0; i < attempts; i++) {
         try {
-            return await fetch(url, { ...options, credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(50000) });
+            return await fetch(url, { ...options, credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(100000) });
         } catch (error) {
             if (i + 1 === attempts) throw new Error(getNetworkErrorMessage(error));
         }
