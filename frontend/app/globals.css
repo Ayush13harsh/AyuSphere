@@ -246,7 +246,7 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 
 /* ---------- Public site ---------- */
 .public-header { position: sticky; top: 0; z-index: 40; padding: 0.9rem 0; transition: padding 0.35s var(--ease), background 0.35s, border-color 0.35s; border-bottom: 1px solid transparent; }
-.public-header.is-scrolled { padding: 0.55rem 0; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%); box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.6); border-bottom-color: var(--line); }
+.public-header.is-scrolled { padding: 0.55rem 0; background: color-mix(in srgb, var(--bg) 97%, transparent); backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%); box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.6); border-bottom-color: var(--line); }
 .header-inner { width: min(calc(100% - 2.5rem), var(--max)); margin: 0 auto; display: flex; align-items: center; gap: 2rem; }
 .site-links { display: flex; gap: 0.3rem; margin-right: auto; }
 .site-links a { padding: 0.5rem 0.9rem; border-radius: 999px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 0.95rem; transition: color 0.2s, background 0.2s; }
@@ -348,7 +348,9 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 
 /* ---------- Workspace ---------- */
 .workspace { min-height: 100vh; }
-.workspace-header { position: sticky; top: 0; z-index: 45; isolation: isolate; display: flex; align-items: center; gap: 1rem; padding: 0.75rem clamp(1rem, 3vw, 1.8rem); background: color-mix(in srgb, var(--bg) 94%, transparent); border-bottom: 1px solid var(--line); box-shadow: 0 12px 28px -20px rgba(0, 0, 0, 0.7); backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%); }
+.workspace-header { position: sticky; top: 0; z-index: 45; isolation: isolate; display: flex; align-items: center; gap: 1rem; padding: 0.75rem clamp(1rem, 3vw, 1.8rem); background: linear-gradient(180deg, var(--bg-2), var(--bg)); border-bottom: 1px solid var(--line); box-shadow: 0 14px 30px -22px rgba(0, 0, 0, 0.75); }
+/* A solid bar: some browsers skip the blur behind a sticky bar, and then the page showed through. */
+.workspace-header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; pointer-events: none; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 45%, transparent), color-mix(in srgb, var(--heart) 40%, transparent), transparent); opacity: 0.7; }
 /* Content scrolls under the bar; keep jump links and focused fields clear of it. */
 html { scroll-padding-top: 5.5rem; }
 .signout { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 42px; padding: 0.4rem 0.95rem; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-weight: 600; transition: border-color 0.2s, color 0.2s; }
