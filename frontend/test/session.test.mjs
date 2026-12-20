@@ -54,15 +54,19 @@ test('a browser session keeps credentials server-side and never blindly retries 
     const auth = await req('auth/login',{method:'POST',headers:{origin:base,'content-type':'application/x-www-form-urlencoded'},body:'username=fixture&password=fixture'});
     assert.equal(auth.status,200);
     assert.deepEqual(await auth.json(),{signedIn:true});
-    const raw=auth.headers.getSetCookie();
+    const all=auth.headers.getSetCookie();
+    // The two credentials stay unreadable to page scripts; the third is a plain signed-in hint.
+    const raw=all.filter(c=>/^ayu_(access|refresh)=/.test(c));
     assert.ok(raw.length===2 && raw.every(c=>/httponly/i.test(c) && /samesite=strict/i.test(c)));
+    const hint=all.find(c=>c.startsWith('ayu_session='));
+    assert.ok(hint && /^ayu_session=1;/.test(hint) && !/httponly/i.test(hint) && !/fixture/.test(hint));
     const cookie=raw.map(c=>c.split(';')[0]).join('; ');
     assert.deepEqual(await (await req('profile',{headers:{cookie}})).json(),{name:'Fixture'});
     assert.equal(seen.at(-1).auth, 'Bearer fixture-access');
     const denied = await req('sos/trigger',{method:'POST',headers:{origin:'https://unrelated.invalid',cookie},body:'{}'});
     assert.equal(denied.status,403);
     const renewed = await req('profile',{headers:{cookie:'ayu_access=expired; ayu_refresh=fixture-refresh'}});
-    assert.equal(renewed.status,200);assert.equal(renewed.headers.getSetCookie().length,2);
+    assert.equal(renewed.status,200);assert.equal(renewed.headers.getSetCookie().length,3);
     const expired = await req('profile',{headers:{cookie:'ayu_access=expired'}});
     assert.equal(expired.status,401);
     assert.ok(expired.headers.getSetCookie().every(cookie=>/max-age=0/i.test(cookie)));
@@ -77,5 +81,5 @@ test('a browser session keeps credentials server-side and never blindly retries 
     const deleted=await req('auth/account',{method:'DELETE',headers:{origin:base,cookie}});
     assert.equal(deleted.status,200);assert.ok(deleted.headers.getSetCookie().every(c=>/max-age=0/i.test(c)));
     const loggedOut=await req('logout',{method:'POST',headers:{origin:base,cookie}});
-    assert.equal(loggedOut.status,200);assert.equal(loggedOut.headers.getSetCookie().length,2);
+    assert.equal(loggedOut.status,200);assert.equal(loggedOut.headers.getSetCookie().length,3);assert.ok(loggedOut.headers.getSetCookie().every(c=>/max-age=0/i.test(c)));
 });
