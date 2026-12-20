@@ -65,7 +65,7 @@ export default function AppLayout({ children, title }) {
     <div className="workspace">
       <ScrollProgress />
       <ScrollAtmosphere />
-      <div className="work-glow" aria-hidden="true"><i /><i /><i /></div>
+      <div className="work-glow" aria-hidden="true" />
       <a className="skip-link" href="#workspace-main">
         Skip to content
       </a>
