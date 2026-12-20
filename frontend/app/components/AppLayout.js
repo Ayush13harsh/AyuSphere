@@ -51,6 +51,47 @@ export default function AppLayout({ children, title }) {
   const [hello, setHello] = useState("Welcome back");
   useEffect(() => setHello(greeting()), []);
   useEffect(() => setSheet(false), [pathname]);
+  // Cards answer the mouse as on the landing page: a soft light follows the pointer and the
+  // card tilts a little. Cards with fields, maps or chat only get the light, so typing stays steady.
+  useEffect(() => {
+    if (window.matchMedia("(hover: none), (prefers-reduced-motion: reduce)").matches) return;
+    let last = null;
+    let frame = 0;
+    const clear = (card) => {
+      if (!card) return;
+      card.classList.remove("is-lit", "is-tilt");
+      card.style.removeProperty("--rx");
+      card.style.removeProperty("--ry");
+    };
+    const move = (e) => {
+      const card = e.target instanceof Element ? e.target.closest(".workspace-main .card") : null;
+      if (last !== card) { clear(last); last = card; }
+      if (!card || card.closest(".lift3d")) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const r = card.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width;
+        const y = (e.clientY - r.top) / r.height;
+        card.style.setProperty("--mx", (x * 100).toFixed(1) + "%");
+        card.style.setProperty("--my", (y * 100).toFixed(1) + "%");
+        card.classList.add("is-lit");
+        if (card.querySelector("input, textarea, select, .leaflet-container, .map-frame, [role=log]")) return;
+        const k = Math.min(1, 560 / Math.max(r.width, 1));
+        card.style.setProperty("--ry", ((x - 0.5) * 6 * k).toFixed(2) + "deg");
+        card.style.setProperty("--rx", ((0.5 - y) * 5 * k).toFixed(2) + "deg");
+        card.classList.add("is-tilt");
+      });
+    };
+    const out = () => { clear(last); last = null; };
+    document.addEventListener("pointermove", move, { passive: true });
+    document.documentElement.addEventListener("pointerleave", out);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("pointermove", move);
+      document.documentElement.removeEventListener("pointerleave", out);
+      out();
+    };
+  }, []);
   useEffect(() => {
     if (!sheet) return;
     const onKey = (e) => e.key === "Escape" && setSheet(false);
