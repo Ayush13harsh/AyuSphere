@@ -47,6 +47,13 @@ export default function Dashboard() {
     const [locationState, setLocationState] = useState('unknown');
     // When the server can't send texts, keep the location only in memory so the person can send it from their own phone.
     const [fallback, setFallback] = useState(null);
+    // The free server sleeps when nobody has used it for a while; say so instead of a bare "Loading".
+    const [slow, setSlow] = useState(false);
+    useEffect(() => {
+        if (contacts !== null || contactError) { setSlow(false); return; }
+        const timer = setTimeout(() => setSlow(true), 3500);
+        return () => clearTimeout(timer);
+    }, [contacts, contactError]);
     useEffect(() => {
         fetchAPI('/contacts/').then(setContacts).catch(err => setContactError(err.message));
         fetchAPI('/profile/').then(setProfile).catch(err => setProfile(err.status === 404 ? {} : null));
@@ -118,7 +125,7 @@ export default function Dashboard() {
                     <p>Send your location now to {contacts.length} saved contact(s)? Standard messaging charges may apply.</p>
                     <div className="care-actions"><button className="btn btn-danger" onClick={sendAlert}>Confirm and send</button><button className="btn btn-outline" onClick={() => setState('idle')}>Cancel</button></div></motion.div> :
                     contacts?.length ? null :
-                    <motion.p key="empty" initial={{opacity:0}} animate={{opacity:1}}>{contacts === null && !contactError ? <span className="skeleton-line" role="status">Loading contacts…</span> : <Link className="btn btn-outline" href="/contacts">Add emergency contacts <Icon name="arrow" size={16}/></Link>}</motion.p>}
+                    <motion.p key="empty" initial={{opacity:0}} animate={{opacity:1}}>{contacts === null && !contactError ? <span className="skeleton-line" role="status">{slow ? 'Waking the server. After a quiet spell this takes about 20 seconds…' : 'Loading contacts…'}</span> : <Link className="btn btn-outline" href="/contacts">Add emergency contacts <Icon name="arrow" size={16}/></Link>}</motion.p>}
                 </AnimatePresence>
                 {notice && <p role="status" className="sos-notice">{notice} <Link href="/analytics">Alert history</Link></p>}
                 {fallback && contacts?.length > 0 && <PhoneAlert spot={fallback} contacts={contacts} name={profile?.name} />}
@@ -133,12 +140,12 @@ export default function Dashboard() {
                     whileTap={{ scale: 0.94 }}
                     aria-describedby="sos-title"
                 >
-                    <i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" />
-                    <span className="sos-core"><Icon name="pulse" size={30} /><strong>{state === 'sending' ? 'Sending…' : 'SOS'}</strong><small>{state === 'sending' ? 'Please wait' : contacts?.length ? 'Prepare contact alert' : 'Add contacts first'}</small></span>
+                    <SosHeart />
+                    <span className="sos-core"><span className="sos-beat" aria-hidden="true"><Icon name="pulse" size={26} /></span><strong>{state === 'sending' ? 'Sending…' : 'SOS'}</strong><small>{state === 'sending' ? 'Please wait' : contacts === null ? 'Loading…' : contacts.length ? 'Prepare alert' : 'Add contacts first'}</small></span>
                 </motion.button>
             </div>
         </section>
-        <Readiness profile={profile} contacts={contacts} location={locationState} />
+        <Readiness profile={profile} contacts={contacts} location={locationState} slow={slow} />
         <EmergencyCall/>
         <EmergencyTools onReady={() => {
             alertPanel.current?.focus();
@@ -172,8 +179,24 @@ function PhoneAlert({ spot, contacts, name }) {
         </div>
     </motion.div>;
 }
-function Readiness({ profile, contacts, location }) {
-    if (!profile || !contacts) return <section className="card readiness" aria-busy="true"><span className="skeleton-line">Checking your readiness…</span></section>;
+// The SOS button is a glossy heart that beats, with ripples in the same heart shape.
+function SosHeart() {
+    const d = 'M50 89C22 68 4 51 4 30 4 15 15 5 28.5 5 37.5 5 45 10 50 18 55 10 62.5 5 71.5 5 85 5 96 15 96 30 96 51 78 68 50 89Z';
+    return <svg className="sos-heart" viewBox="0 0 100 94" aria-hidden="true">
+        <defs>
+            <radialGradient id="sos-fill" cx="34%" cy="26%" r="85%"><stop offset="0" stopColor="#ffb3a7" /><stop offset=".42" stopColor="#ff4b3e" /><stop offset="1" stopColor="#a5102a" /></radialGradient>
+            <linearGradient id="sos-gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".55" /><stop offset=".55" stopColor="#fff" stopOpacity="0" /></linearGradient>
+        </defs>
+        <path className="sos-wave" d={d} /><path className="sos-wave w2" d={d} /><path className="sos-wave w3" d={d} />
+        <g className="sos-pump">
+            <path d={d} fill="url(#sos-fill)" />
+            <path d="M18 24c4-10 14-13 22-9" fill="none" stroke="url(#sos-gloss)" strokeWidth="7" strokeLinecap="round" />
+            <path className="sos-ecg" d="M14 58h18l5-9 6 17 6-26 6 22 4-4h27" fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+    </svg>;
+}
+function Readiness({ profile, contacts, location, slow }) {
+    if (!profile || !contacts) return <section className="card readiness" aria-busy="true"><span className="skeleton-line">{slow ? 'Waking the server to check your readiness…' : 'Checking your readiness…'}</span></section>;
     const fields = ['name', 'blood_type', 'allergies', 'medications', 'medical_conditions'].filter((k) => profile[k]).length;
     const items = [
         { done: fields >= 4, label: 'Medical ID', detail: fields + ' of 5 details filled in', href: '/profile', action: 'Fill in details' },
@@ -186,7 +209,7 @@ function Readiness({ profile, contacts, location }) {
         <div className="ready-ring" aria-label={score + ' percent ready'}>
             <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" className="ring-track" />
                 <motion.circle cx="50" cy="50" r="40" className="ring-fill" strokeDasharray={ring} initial={{ strokeDashoffset: ring }} animate={{ strokeDashoffset: ring * (1 - score / 100) }} transition={{ duration: 1.3, ease: [0.22, 1, 0.36, 1] }} /></svg>
-            <b>{score}%</b><span>ready</span>
+            <b><CountUp to={score} />%</b><span>ready</span>
         </div>
         <div className="ready-copy">
             <h2 id="ready-title">Emergency readiness</h2>
@@ -197,6 +220,19 @@ function Readiness({ profile, contacts, location }) {
             </li>)}</ul>
         </div>
     </section>;
+}
+// Counts up to the readiness score as the ring fills.
+function CountUp({ to }) {
+    const [n, setN] = useState(0);
+    useEffect(() => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setN(to); return; }
+        let raf;
+        const start = performance.now();
+        const step = (t) => { const p = Math.min(1, (t - start) / 1300); setN(Math.round(to * (1 - Math.pow(1 - p, 3)))); if (p < 1) raf = requestAnimationFrame(step); };
+        raf = requestAnimationFrame(step);
+        return () => cancelAnimationFrame(raf);
+    }, [to]);
+    return n;
 }
 function initials(name = '') {
     return name.trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('') || '?';
