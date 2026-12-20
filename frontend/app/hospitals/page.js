@@ -30,6 +30,7 @@ export default function Hospitals() {
     const generation = useRef(0);
     const lastPlace = useRef(null);
     const typed = useRef(false);
+    const pending = useRef(null);
     const listRef = useRef(null);
 
     useEffect(() => {
@@ -53,6 +54,7 @@ export default function Hospitals() {
 
     async function run(place, dept = specialty) {
         const id = ++generation.current;
+        pending.current = { place, dept };
         setLoading(true); setError(''); setActive(null); setOpen(false);
         try {
             const params = new URLSearchParams({ lat: place.lat, lng: place.lng });
@@ -72,6 +74,7 @@ export default function Hospitals() {
     async function searchTyped() {
         const q = query.trim();
         if (!q || loading) return;
+        pending.current = null;
         setLoading(true); setError(''); setOpen(false);
         try {
             const places = await fetchAPI('/geocode?q=' + encodeURIComponent(q));
@@ -81,6 +84,7 @@ export default function Hospitals() {
     }
 
     async function useLocation() {
+        pending.current = null;
         setError(''); setOpen(false);
         if (!navigator.geolocation) { setError('Location access is unavailable. Search by city instead.'); return; }
         setLoading(true);
@@ -156,7 +160,10 @@ export default function Hospitals() {
                     className={'chip' + (specialty.toLowerCase() === value.toLowerCase() ? ' is-on' : '')} onClick={() => pickDepartment(value)}>{label}</button>)}
             </div>
             <small className="muted">Place names are looked up through AyuSphere. Your device location is shared with the directory only when you choose Use my location.</small>
-            {error && <p role="alert" className="alert alert-error">{error}</p>}
+            {error && <div role="alert" className="alert alert-error finder-error">
+                <span>{error}</span>
+                {pending.current && !loading && <button type="button" className="btn btn-outline btn-sm" onClick={() => run(pending.current.place, pending.current.dept)}>Try again</button>}
+            </div>}
         </section>
 
         {(loading || center) && <section className="card finder-results" aria-busy={loading}>

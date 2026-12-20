@@ -952,3 +952,6 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 .side-nav a[aria-current="page"] .nav-glyph { color: #fff; background: linear-gradient(150deg, color-mix(in srgb, var(--tint) 85%, #fff), var(--tint)); box-shadow: 0 8px 18px -8px var(--tint); }
 .side-nav a[aria-current="page"] svg { color: inherit; }
 [data-theme="light"] .nav-glyph { color: color-mix(in srgb, var(--tint) 70%, #000); }
+
+.finder-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.finder-error .btn-sm { flex: none; }

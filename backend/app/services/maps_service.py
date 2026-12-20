@@ -58,10 +58,18 @@ def specialty_match(specialty, name, tags):
     return any(re.search(r"\b" + term, text) for term in terms)
 
 
+OVERPASS_MIRRORS = (
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+)
+
+
 class MapsService:
     async def get_nearby_hospitals(self, lat, lng, radius=15000, specialty=None):
         headers = {"User-Agent": "AyuSphere/2 (https://ayu-sphere-jade.vercel.app/privacy)"}
-        async with httpx.AsyncClient(timeout=httpx.Timeout(10, connect=3), headers=headers) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(20, connect=4), headers=headers) as client:
             if settings.GOOGLE_MAPS_API_KEY and not settings.GOOGLE_MAPS_API_KEY.startswith(("ADD_", "your_")):
                 try:
                     rows = await self.google_results(client, lat, lng, radius, specialty)
@@ -115,11 +123,23 @@ class MapsService:
     async def osm_results(client, lat, lng, radius, specialty):
         # Only numeric coordinates/radius enter the Overpass query. Match optional specialty locally.
         area = f"(around:{int(radius)},{lat:.5f},{lng:.5f})"
-        query = f'[out:json][timeout:8];(nwr["amenity"~"^(hospital|clinic)$"]{area};nwr["healthcare"~"^(hospital|clinic)$"]{area};);out center;'
-        response = await client.post("https://overpass-api.de/api/interpreter", data={"data": query})
-        response.raise_for_status()
-        payload = response.json()
-        if payload.get("remark") or not isinstance(payload.get("elements"), list):
+        query = f'[out:json][timeout:15];(nwr["amenity"~"^(hospital|clinic)$"]{area};nwr["healthcare"~"^(hospital|clinic)$"]{area};);out center;'
+        payload = None
+        # Public Overpass servers are often busy; try the next one rather than failing the search.
+        for url in OVERPASS_MIRRORS:
+            try:
+                response = await client.post(url, data={"data": query})
+                response.raise_for_status()
+                candidate = response.json()
+            except (httpx.HTTPError, ValueError):
+                logger.warning("Overpass server busy or unreachable: %s", url)
+                continue
+            if candidate.get("remark") or not isinstance(candidate.get("elements"), list):
+                logger.warning("Overpass server returned no usable result: %s", url)
+                continue
+            payload = candidate
+            break
+        if payload is None:
             raise DirectoryUnavailable()
         rows = []
         for entry in payload["elements"]:

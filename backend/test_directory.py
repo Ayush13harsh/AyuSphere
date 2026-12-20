@@ -31,6 +31,22 @@ class DirectoryTests(unittest.TestCase):
                     await MapsService.osm_results(client, 0, 0, 15000, None)
         asyncio.run(run())
 
+    def test_busy_server_falls_back_to_next_mirror(self):
+        async def run():
+            seen = []
+            def handle(request):
+                seen.append(request.url.host)
+                if len(seen) == 1:
+                    return httpx.Response(429, text="Too many requests")
+                return httpx.Response(200, json={"elements": [
+                    {"type": "node", "id": 1, "lat": 0, "lon": 0.01, "tags": {"name": "Mirror Hospital"}},
+                ]})
+            async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+                rows = await MapsService.osm_results(client, 0, 0, 15000, None)
+            self.assertEqual([r["name"] for r in rows], ["Mirror Hospital"])
+            self.assertEqual(len(seen), 2)
+        asyncio.run(run())
+
     def test_phone_normalisation_uses_directory_data_only(self):
         self.assertEqual(listed_phone("+91 (11) 2345-6789"), "+911123456789")
         for text in (None, "", "Emergency 108 / 112", "Unknown", "112"):
