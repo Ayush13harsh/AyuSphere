@@ -1022,7 +1022,7 @@ html { scroll-padding-top: 5.5rem; }
 [data-theme="light"] .work-glow { opacity: 0.6; }
 
 /* Blocks rise into place as they scroll into view, like the landing sections. */
-@keyframes work-rise { from { opacity: 0; transform: translateY(26px) scale(0.985); } }
+@keyframes work-rise { from { opacity: 0; translate: 0 26px; scale: 0.985; } }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .workspace .page-stack > :is(section, .card, details, .care-grid, h2) { animation: work-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
@@ -1039,3 +1039,49 @@ html { scroll-padding-top: 5.5rem; }
   .workspace .mobile-nav a, .workspace .mobile-nav button { font-size: 0.74rem; }
 }
 @media print { .work-glow, .scroll-progress, .scroll-atmosphere { display: none; } }
+
+/* ---------- Signed-in, alive ----------
+   SOS is a glossy heart that beats (lub-dub), with SOS and a beating pulse icon
+   inside it and heart-shaped ripples going out. Cards follow the pointer with a
+   soft light and a slight 3D tilt, as on the landing page. */
+.sos-button { width: clamp(200px, 24vw, 250px); }
+.sos-heart { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 22px 34px color-mix(in srgb, var(--danger) 55%, transparent)); }
+.sos-heart .sos-pump { transform-box: fill-box; transform-origin: 50% 55%; animation: lubdub 1.15s ease-in-out infinite; }
+.sos-wave { fill: none; stroke: var(--danger); stroke-width: 1.6; transform-box: fill-box; transform-origin: 50% 55%; opacity: 0; animation: heart-wave 2.6s var(--ease) infinite; }
+.sos-wave.w2 { animation-delay: 0.85s; }
+.sos-wave.w3 { animation-delay: 1.7s; }
+.sos-ecg { stroke-dasharray: 130; stroke-dashoffset: 130; animation: ecg-run 2.3s linear infinite; }
+@keyframes lubdub { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.075); } 24% { transform: scale(0.985); } 36% { transform: scale(1.05); } 56% { transform: scale(1); } }
+@keyframes heart-wave { 0% { transform: scale(0.92); opacity: 0.7; } 100% { transform: scale(1.38); opacity: 0; } }
+@keyframes ecg-run { 0% { stroke-dashoffset: 130; } 60% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -130; } }
+.sos-button .sos-core { inset: 12% 18% 34%; background: none; box-shadow: none; border-radius: 0; gap: 0.1rem; animation: lubdub 1.15s ease-in-out infinite; text-shadow: 0 2px 10px rgba(120, 0, 20, 0.45); }
+.sos-button .sos-core strong { font-size: clamp(1.9rem, 3.2vw, 2.4rem); }
+.sos-button .sos-core small { font-size: 0.8rem; max-width: 8.5rem; }
+.sos-beat { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.5); animation: beat-icon 1.15s ease-in-out infinite; }
+@keyframes beat-icon { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.45); } 12% { transform: scale(1.22); } 36% { transform: scale(1.12); box-shadow: 0 0 0 8px rgba(255, 255, 255, 0); } }
+.sos-button:disabled { opacity: 0.7; }
+.sos-button:disabled .sos-wave { animation: none; }
+.sos-button.is-sending .sos-pump, .sos-button.is-sending .sos-core { animation-duration: 0.6s; }
+.sos-button.is-sending .sos-core strong { font-size: 1.2rem; }
+.sos-button i { display: none; }
+
+/* Pointer light and gentle 3D tilt on signed-in cards (desktop with a mouse only). */
+.workspace .card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.45s var(--ease); background: radial-gradient(460px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.085), transparent 62%); z-index: -1; }
+[data-theme="light"] .workspace .card::before { background: radial-gradient(460px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.9), transparent 62%); }
+.workspace .card.is-lit::before { opacity: 1; }
+.workspace .card { isolation: isolate; transition: transform 0.55s var(--ease), border-color 0.35s var(--ease), box-shadow 0.35s var(--ease); }
+.workspace .card.is-tilt { transform: perspective(1400px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-3px); box-shadow: 0 34px 70px -38px rgba(0, 0, 0, 0.85), var(--glass-inner); }
+
+/* Small touches that answer the pointer. */
+.workspace .side-nav .nav-glyph { transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease); }
+.workspace .side-nav a:hover .nav-glyph, .workspace .side-nav a[aria-current="page"] .nav-glyph { transform: translateY(-1px) rotate(-6deg) scale(1.1); box-shadow: 0 8px 20px -8px var(--tint); }
+.heading-art { animation: work-float 6s ease-in-out infinite; }
+@keyframes work-float { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-5px) rotate(-4deg); } }
+.workspace .list-item, .workspace .care-results li { transition: transform 0.35s var(--ease), border-color 0.25s, box-shadow 0.35s var(--ease); }
+.workspace .list-item:hover, .workspace .care-results li:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); box-shadow: 0 18px 40px -26px rgba(0, 0, 0, 0.8); }
+.workspace .ready-copy li { transition: transform 0.35s var(--ease), border-color 0.25s; }
+.workspace .ready-copy li:hover { transform: translateX(4px); }
+@media (prefers-reduced-motion: reduce) {
+  .sos-heart .sos-pump, .sos-wave, .sos-ecg, .sos-button .sos-core, .sos-beat, .heading-art { animation: none; }
+  .workspace .card.is-tilt { transform: none; }
+}
