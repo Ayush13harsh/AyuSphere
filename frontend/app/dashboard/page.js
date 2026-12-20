@@ -45,6 +45,8 @@ export default function Dashboard() {
     const alertPanel = useRef(null);
     const [profile, setProfile] = useState(null);
     const [locationState, setLocationState] = useState('unknown');
+    // When the server can't send texts, keep the location only in memory so the person can send it from their own phone.
+    const [fallback, setFallback] = useState(null);
     useEffect(() => {
         fetchAPI('/contacts/').then(setContacts).catch(err => setContactError(err.message));
         fetchAPI('/profile/').then(setProfile).catch(err => setProfile(err.status === 404 ? {} : null));
@@ -60,12 +62,15 @@ export default function Dashboard() {
         if (busy.current) return;
         busy.current = true;
         setState('sending');
+        setFallback(null);
         setNotice('Getting your device location…');
+        let spot = null;
         try {
             if (!navigator.geolocation) throw new Error('This device cannot provide a location. Call your contacts directly.');
             const position = await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve,
-                () => reject(new Error('Your location was unavailable. No alert was sent. You can call your contacts below.')),
+                () => reject(Object.assign(new Error('Your location was unavailable, so no alert was sent.'), { noLocation: true })),
                 { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }));
+            spot = { lat: position.coords.latitude, lng: position.coords.longitude };
             setNotice('Submitting your alert to the messaging service…');
             const result = await fetchAPI('/sos/trigger', { method: 'POST', body: JSON.stringify({
                 lat: position.coords.latitude, lng: position.coords.longitude, request_id: alertRequestId(),
@@ -75,12 +80,22 @@ export default function Dashboard() {
                 setNotice(`The SMS provider accepted ${result.accepted_count} of ${result.total_count} contact messages. Delivery and a response from your contacts are unconfirmed.`);
             } else if (result?.status === 'failed') {
                 clearPendingAlert();
-                setNotice('The provider did not accept any messages. Call your contacts directly or prepare another alert.');
+                setFallback(spot);
+                setNotice('The provider did not accept any messages. Send it from your phone below, or call your contacts.');
             } else if (result?.status === 'pending') {
                 setNotice('Your request is being processed. Check alert history for an update or call your contacts directly.');
-            } else setNotice('The service did not confirm acceptance by an SMS provider. Call your contacts directly.');
+            } else {
+                setFallback(spot);
+                setNotice('The service did not confirm the texts were sent. Send it from your phone below, or call your contacts.');
+            }
         } catch (err) {
-            setNotice(err.message + ' Check alert history before repeating a request.');
+            if (spot) {
+                setFallback(spot);
+                setNotice((err.status === 503 ? 'AyuSphere can\'t send texts right now.' : err.message) + ' Send your location from your own phone below, or tap a contact to call.');
+            } else if (err.noLocation) {
+                setFallback({});
+                setNotice(err.message + ' You can still text your contacts from your phone below, or tap a contact to call.');
+            } else setNotice(err.message + ' Check alert history before repeating a request.');
         } finally {
             setState('idle');
             busy.current = false;
@@ -106,6 +121,7 @@ export default function Dashboard() {
                     <motion.p key="empty" initial={{opacity:0}} animate={{opacity:1}}>{contacts === null && !contactError ? <span className="skeleton-line" role="status">Loading contacts…</span> : <Link className="btn btn-outline" href="/contacts">Add emergency contacts <Icon name="arrow" size={16}/></Link>}</motion.p>}
                 </AnimatePresence>
                 {notice && <p role="status" className="sos-notice">{notice} <Link href="/analytics">Alert history</Link></p>}
+                {fallback && contacts?.length > 0 && <PhoneAlert spot={fallback} contacts={contacts} name={profile?.name} />}
             </div>
             <div className="sos-button-wrap">
                 <motion.button
@@ -132,6 +148,29 @@ export default function Dashboard() {
         <h2 className="care-section-title">Your tools</h2>
         <Stagger className="care-grid">{tools.map(([href,icon,title,detail], i) => <Tilt key={href} className={'tilt-wrap tone-' + tone[i]}><Link href={href} className="card care-tool"><AnimatedIcon name={icon} size={40} className="tool-art" /><div><strong>{title}</strong><span>{detail}</span></div><Icon name="northeast" size={15}/></Link></Tilt>)}</Stagger>
     </AppLayout>;
+}
+function PhoneAlert({ spot, contacts, name }) {
+    const [copied, setCopied] = useState(false);
+    const who = (name || '').trim().split(/\s+/)[0];
+    const where = Number.isFinite(spot.lat) && Number.isFinite(spot.lng)
+        ? ` My location: https://maps.google.com/?q=${spot.lat.toFixed(6)},${spot.lng.toFixed(6)}` : ' Please call me.';
+    const message = `${who ? who + ' here. ' : ''}I need help.${where}`;
+    const numbers = [...new Set(contacts.map((c) => dialablePhone(c.phone)).filter(Boolean))];
+    // "?&body=" is read by both iPhone and Android messaging apps.
+    const smsLink = `sms:${numbers.join(',')}?&body=${encodeURIComponent(message)}`;
+    const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+    async function copy() {
+        try { await navigator.clipboard.writeText(message); setCopied(true); } catch { setCopied(false); }
+    }
+    return <motion.div className="phone-alert" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+        <strong>Send from your phone</strong>
+        <p>Your messaging app opens with {Number.isFinite(spot.lat) ? 'your location' : 'a request to call you'} filled in for {numbers.length} contact{numbers.length === 1 ? '' : 's'}. You press send.</p>
+        <div className="care-actions">
+            {numbers.length > 0 && <a className="btn btn-danger" href={smsLink}><Icon name="pin" size={16} /> Text my contacts</a>}
+            {canShare && <button type="button" className="btn btn-outline" onClick={() => navigator.share({ text: message }).catch(() => {})}>Share another way</button>}
+            <button type="button" className="btn btn-outline" onClick={copy}>{copied ? 'Copied' : 'Copy message'}</button>
+        </div>
+    </motion.div>;
 }
 function Readiness({ profile, contacts, location }) {
     if (!profile || !contacts) return <section className="card readiness" aria-busy="true"><span className="skeleton-line">Checking your readiness…</span></section>;

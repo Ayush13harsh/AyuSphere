@@ -15,9 +15,22 @@ def _password_digest(password: str) -> bytes:
     return base64.b64encode(hashlib.sha256(password.encode("utf-8")).digest())
 
 
+# Cost 10 (1,024 rounds) is the commonly recommended minimum and takes a fraction of a second
+# on Render's free server, where the library default of 12 took about two seconds per sign-in.
+BCRYPT_ROUNDS = 10
+
+
 def get_password_hash(password: str) -> str:
     # Prefix the scheme so accounts with the earlier passlib bcrypt format still work.
-    return "bcrypt-sha256:" + bcrypt.hashpw(_password_digest(password), bcrypt.gensalt()).decode("ascii")
+    return "bcrypt-sha256:" + bcrypt.hashpw(_password_digest(password), bcrypt.gensalt(BCRYPT_ROUNDS)).decode("ascii")
+
+
+def needs_rehash(stored: str) -> bool:
+    """True for hashes made with the older format or a different cost."""
+    if not isinstance(stored, str) or not stored.startswith("bcrypt-sha256:"):
+        return True
+    parts = stored.split(":", 1)[1].split("$")
+    return len(parts) < 3 or parts[2] != f"{BCRYPT_ROUNDS:02d}"
 
 
 def verify_password(password: str, stored: str) -> bool:

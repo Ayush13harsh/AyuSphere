@@ -1,0 +1,26 @@
+name: Keep the server awake
+
+# Render's free plan stops the server after 15 minutes without visits, so the next visitor waits
+# about a minute. MongoDB Atlas also pauses a free cluster after weeks without connections.
+# A light health check every 14 minutes keeps both ready. It reads nothing private.
+on:
+  schedule:
+    - cron: "*/14 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check the server and database
+        run: |
+          for attempt in 1 2 3; do
+            status=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 https://ayusphere-backend.onrender.com/health) || status=000
+            echo "Attempt $attempt: HTTP $status"
+            [ "$status" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "::warning::The server or database did not report healthy."

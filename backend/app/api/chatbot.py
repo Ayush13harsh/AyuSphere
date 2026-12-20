@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from app.api.auth import get_current_user
 from app.api.symptoms import ALARM, EMERGENCY, Text, department
 from app.core.config import settings
-from app.core.limiter import limiter
+from app.core.limiter import limited
 
 router = APIRouter(dependencies=[Depends(get_current_user)])
 
@@ -108,7 +108,7 @@ async def classify_with_google(message):
 
 
 @router.post('/message')
-@limiter.limit('15/minute')
+@limited(15)
 async def process_chat(request: Request, body: ChatRequest):
     text = body.message
     topic = local_topic(text)

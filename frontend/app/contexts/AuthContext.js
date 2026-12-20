@@ -16,6 +16,8 @@ export function AuthProvider({ children }) {
         // Invalidate the previous release's browser-readable credentials on this device.
         try { localStorage.removeItem('access_token'); localStorage.removeItem('refresh_token'); } catch {}
         let active = true;
+        // The session hint cookie answers at once; the server check below confirms it.
+        if (/(?:^|; )ayu_session=1(?:;|$)/.test(document.cookie)) setSignedIn(true);
         fetchAPI('/session').then(data => { if (active && !sessionChanged.current) setSignedIn(data.signedIn); })
             .catch(() => { if (active && !sessionChanged.current) setError('Unable to check this session. Reload to try again.'); });
         return () => { active = false; };

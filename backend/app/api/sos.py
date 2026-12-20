@@ -8,7 +8,7 @@ from pymongo.errors import DuplicateKeyError
 
 from app.api.auth import get_current_user
 from app.api.contacts import MAX_CONTACTS
-from app.core.limiter import limiter
+from app.core.limiter import limited
 from app.db.mongodb import db
 from app.models.models import SOSRequest, contact_number
 from app.services.sms_service import sms_service
@@ -81,7 +81,7 @@ async def incident_history(current_user: dict = Depends(get_current_user)):
 
 
 @router.post("/trigger")
-@limiter.limit("5/minute")
+@limited(5)
 async def trigger_sos(request: Request, location: SOSRequest, current_user: dict = Depends(get_current_user)):
     user_id = current_user["user_id"]
     now = datetime.now(timezone.utc)

@@ -32,7 +32,10 @@ async def lifespan(app: FastAPI):
         await db.disconnect()
 
 
-app = FastAPI(title="AyuSphere API", version="3.0.0", lifespan=lifespan)
+# The interactive API docs list every route; keep them to local development.
+_docs = settings.ENVIRONMENT in {"development", "test"}
+app = FastAPI(title="AyuSphere API", version="3.0.0", lifespan=lifespan,
+              docs_url="/docs" if _docs else None, redoc_url=None, openapi_url="/openapi.json" if _docs else None)
 app.state.limiter = limiter
 app.add_middleware(SlowAPIMiddleware)
 origins = ["https://ayu-sphere-jade.vercel.app", "https://ayusphere.vercel.app"]
