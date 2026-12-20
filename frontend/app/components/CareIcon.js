@@ -90,6 +90,7 @@ const paths = {
   spark: <path d="M12 3v5m0 8v5M3 12h5m8 0h5M6 6l3 3m6 6 3 3M6 18l3-3m6-6 3-3" />,
   edit: <path d="M4 20h4L19 9l-4-4L4 16Zm10-14 4 4" />,
   trash: <path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13" />,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   pause: <path d="M8 5v14m8-14v14" />,
   play: <path d="m8 5 11 7-11 7Z" />,
 };

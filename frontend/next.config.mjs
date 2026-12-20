@@ -4,7 +4,7 @@ const csp = [
   production ? "script-src 'self' 'unsafe-inline'" : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'", "font-src 'self'",
   "img-src 'self' data: blob: https://tile.openstreetmap.org",
-  "connect-src 'self' https://nominatim.openstreetmap.org" + (production ? '' : " ws://localhost:* ws://127.0.0.1:*"),
+  "connect-src 'self'" + (production ? '' : " ws://localhost:* ws://127.0.0.1:*"),
   "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'",
 ].join('; ');
 export default {

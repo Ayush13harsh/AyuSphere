@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { geocode } from '../../../lib/geocode';
 
 export const dynamic = 'force-dynamic';
 const noStore = { 'Cache-Control': 'private, no-store' };
@@ -54,6 +55,12 @@ async function handle(request, context) {
     const refresh = request.cookies.get(cookieNames.refresh)?.value;
     if (path === 'session' && method === 'GET') return respond({ signedIn: Boolean(access || refresh) });
     if (path === 'logout' && method === 'POST') return setSession(respond({ signedIn: false }), null, secure);
+    if (path === 'geocode' && method === 'GET') {
+        if (!access && !refresh) return respond({ detail: 'Please sign in.' }, 401);
+        const places = await geocode(request.nextUrl.searchParams.get('q'));
+        if (places === null) return respond({ detail: 'Place search is unavailable right now. Try Use my location.' }, 503);
+        return respond(places);
+    }
     const isPublic = method === 'POST' && publicPosts.includes(path);
     const isContact = /^contacts\/[a-f\d]{24}$/i.test(path) && ['DELETE','PUT'].includes(method);
     if (!isPublic && !isContact && !methods[path]?.includes(method)) return respond({ detail: 'Unavailable operation.' }, 404);

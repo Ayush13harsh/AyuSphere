@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import AppLayout from "../components/AppLayout";
 import { fetchAPI } from "../lib/api";
+import { motion } from "framer-motion";
 
 const labels = {
   accepted: "Accepted by SMS provider",
@@ -14,64 +15,62 @@ const labels = {
 function ActivityChart({ rows, days }) {
   const now = new Date();
   const buckets = Array.from({ length: days }, (_, index) => {
-    const date = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate() - days + index + 1,
-    );
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days + index + 1);
     return {
       date,
-      label: date.toLocaleDateString(undefined, {
-        month: "short",
-        day: "numeric",
-      }),
-      count: 0,
-      accepted: 0,
+      label: date.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+      tick: days <= 7 ? date.toLocaleDateString(undefined, { weekday: "short" }) : date.getDate() % 5 === 0 ? String(date.getDate()) : "",
+      count: 0, accepted: 0, total: 0,
     };
   });
   const byDate = new Map(buckets.map((day) => [day.date.toDateString(), day]));
   rows.forEach((row) => {
     const day = byDate.get(new Date(row.timestamp).toDateString());
-    if (day) {
-      day.count++;
-      if (Number.isInteger(row.accepted_count))
-        day.accepted += row.accepted_count;
-    }
+    if (!day) return;
+    day.count++;
+    if (Number.isInteger(row.accepted_count)) day.accepted += row.accepted_count;
+    if (Number.isInteger(row.total_count)) day.total += row.total_count;
   });
-  const max = Math.max(1, ...buckets.map((day) => day.count));
+  const alerts = buckets.reduce((n, d) => n + d.count, 0);
+  const accepted = buckets.reduce((n, d) => n + d.accepted, 0);
+  const total = buckets.reduce((n, d) => n + d.total, 0);
+  const rate = total ? Math.round((accepted / total) * 100) : null;
+  const max = Math.max(1, ...buckets.map((day) => day.total || day.count));
+  const ring = 2 * Math.PI * 42;
   return (
     <div className="activity-chart">
       <div className="chart-stats">
-        <div>
-          <strong>{buckets.reduce((n, d) => n + d.count, 0)}</strong>
-          <span>Recorded alerts</span>
+        <div><strong>{alerts}</strong><span>Recorded alerts</span></div>
+        <div><strong>{accepted}<small>/{total}</small></strong><span>Messages accepted</span></div>
+        <div className="rate-ring" aria-label={rate === null ? "No messages in this period" : rate + " percent of messages accepted"}>
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="42" className="ring-track" />
+            <motion.circle cx="50" cy="50" r="42" className="ring-fill" strokeDasharray={ring}
+              initial={{ strokeDashoffset: ring }} animate={{ strokeDashoffset: ring * (1 - (rate || 0) / 100) }} transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }} />
+          </svg>
+          <b>{rate === null ? "–" : rate + "%"}</b><span>acceptance</span>
         </div>
-        <div>
-          <strong>{buckets.reduce((n, d) => n + d.accepted, 0)}</strong>
-          <span>SMS submissions accepted</span>
-        </div>
       </div>
-      <div className="chart-bars" aria-hidden="true">
-        {buckets.map((day) => (
-          <div
-            key={day.label}
-            title={day.label + " · " + day.count + " alerts"}
-          >
-            <i style={{ height: (day.count / max) * 100 + "%" }} />
-          </div>
-        ))}
+      <div className={"chart-bars" + (days > 7 ? " dense" : "")} aria-hidden="true">
+        {buckets.map((day, i) => {
+          const height = ((day.total || day.count) / max) * 100;
+          const share = day.total ? (day.accepted / day.total) * 100 : 0;
+          return (
+            <div key={day.label} title={day.label + " · " + day.count + " alerts, " + day.accepted + " of " + day.total + " messages accepted"}>
+              <motion.span className="bar" initial={{ height: 0 }} animate={{ height: (day.count ? Math.max(height, 8) : 3) + "%" }} transition={{ delay: i * 0.03, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>
+                {day.count > 0 && <i style={{ height: share + "%" }} />}
+              </motion.span>
+              <em>{day.tick}</em>
+            </div>
+          );
+        })}
       </div>
-      <div className="chart-range">
-        <span>{buckets[0].label}</span>
-        <span>{buckets[days - 1].label}</span>
-      </div>
+      <div className="chart-legend"><span><i className="ok" /> Accepted</span><span><i className="no" /> Not confirmed</span></div>
       <details>
         <summary>Daily counts</summary>
         <ul>
           {buckets.map((day) => (
-            <li key={day.label}>
-              {day.label} · {day.count} alerts
-            </li>
+            <li key={day.label}>{day.label} · {day.count} alerts · {day.accepted} of {day.total} messages accepted</li>
           ))}
         </ul>
       </details>

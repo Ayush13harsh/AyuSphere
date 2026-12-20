@@ -69,7 +69,7 @@ export default function Profile() {
     };
 
     return (
-        <AppLayout title="My Profile">
+        <AppLayout title="Profile">
             {error && <div className="alert alert-error" role="alert">{error}</div>}
             {success && <div className="alert alert-success" role="status">{success}</div>}
 
