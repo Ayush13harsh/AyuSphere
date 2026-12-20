@@ -6,6 +6,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "../contexts/AuthContext";
 import { Brand, Icon } from "./CareIcon";
 import { applyTheme, useTheme } from "./useTheme";
+import AnimatedIcon from "./AnimatedIcon";
+import { ScrollAtmosphere, ScrollProgress } from "./Motion";
 
 export const pages = [
   ["/dashboard", "Overview", "home"],
@@ -21,6 +23,18 @@ export const pages = [
 const tints = {
   "/dashboard": "#fb923c", "/medical-id": "#fb7185", "/contacts": "#c084fc", "/hospitals": "#38bdf8", "/analytics": "#f472b6",
   "/risk-assessment": "#fbbf24", "/symptom-checker": "#f87171", "/chatbot": "#818cf8", "/profile": "#34d399",
+};
+// Each page's picture and one line on what it is for, so every page opens like the landing page.
+const intros = {
+  "/medical-id": ["id", "Your health details, ready to show a clinician in seconds."],
+  "/contacts": ["people", "The people who get your location when you send an alert."],
+  "/hospitals": ["map", "Search a place or use your location to see care nearby."],
+  "/analytics": ["chart", "Your alerts over time, and how each one went."],
+  "/risk-assessment": ["gauge", "Check blood pressure and BMI against trusted ranges."],
+  "/symptom-checker": ["symptom", "Turn what you feel into a clear note and the right department."],
+  "/chatbot": ["chat", "Ask how to find care or how to use AyuSphere."],
+  "/profile": ["shield", "Your account and the health details you keep here."],
+  "/delete-account": ["shield", "Remove your account and everything saved with it."],
 };
 const mobileMain = ["/dashboard", "/hospitals", "/contacts", "/medical-id"];
 
@@ -46,8 +60,12 @@ export default function AppLayout({ children, title }) {
   const toggle = () => applyTheme(theme === "dark" ? "light" : "dark");
   const overview = pathname === "/dashboard";
   const current = pages.find(([p]) => p === pathname);
+  const intro = intros[pathname];
   return (
     <div className="workspace">
+      <ScrollProgress />
+      <ScrollAtmosphere />
+      <div className="work-glow" aria-hidden="true" />
       <a className="skip-link" href="#workspace-main">
         Skip to content
       </a>
@@ -114,14 +132,16 @@ export default function AppLayout({ children, title }) {
                 </Link>
               )}
               <h1>
-                {!overview && current && (
+                {overview && <AnimatedIcon name="shield" size={34} className="heading-art" />}
+                {!overview && intro && <AnimatedIcon name={intro[0]} size={34} className="heading-art" />}
+                {!overview && !intro && current && (
                   <span className="heading-glyph" aria-hidden="true">
                     <Icon name={current[2]} size={22} />
                   </span>
                 )}
-                {overview ? "Care overview" : title}
+                <span className="heading-text">{overview ? "Care overview" : title}</span>
               </h1>
-              {overview && <p>Your contacts, health details and nearby care.</p>}
+              {overview ? <p>Your contacts, health details and nearby care.</p> : intro && <p>{intro[1]}</p>}
             </div>
           </div>
           <div className="page-stack">{children}</div>
