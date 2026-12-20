@@ -132,6 +132,7 @@ export default function AppLayout({ children, title }) {
                 </Link>
               )}
               <h1>
+                {overview && <AnimatedIcon name="shield" size={34} className="heading-art" />}
                 {!overview && intro && <AnimatedIcon name={intro[0]} size={34} className="heading-art" />}
                 {!overview && !intro && current && (
                   <span className="heading-glyph" aria-hidden="true">
