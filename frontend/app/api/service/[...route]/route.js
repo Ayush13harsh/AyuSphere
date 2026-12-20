@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { geocode } from '../../../lib/geocode';
 
 export const dynamic = 'force-dynamic';
+// Run next to the API server (Render, Oregon) so each call to it is a short hop.
+export const preferredRegion = 'pdx1';
 const noStore = { 'Cache-Control': 'private, no-store' };
 const respond = (data, status = 200) => NextResponse.json(data, { status, headers: noStore });
 const cookieNames = { access: 'ayu_access', refresh: 'ayu_refresh' };
@@ -13,6 +15,7 @@ const methods = {
 };
 const protectedOperations = new Set(['symptoms/check','symptoms/risk-assess','chatbot/message','sos/trigger']);
 const bodyLimit = 32000;
+let healthy = { base: '', until: 0 };
 async function readPayload(request) {
     if (Number(request.headers.get('content-length')) > bodyLimit) return null;
     const reader = request.body?.getReader();
@@ -34,6 +37,8 @@ function setSession(response, tokens, secure) {
     const options = { path: '/api/service', httpOnly: true, secure, sameSite: 'strict' };
     response.cookies.set(cookieNames.access, tokens?.access_token || '', { ...options, maxAge: tokens ? 7 * 86400 : 0 });
     response.cookies.set(cookieNames.refresh, tokens?.refresh_token || '', { ...options, maxAge: tokens ? 7 * 86400 : 0 });
+    // A readable hint with no secret in it, so pages can tell at once whether to show the workspace.
+    response.cookies.set('ayu_session', tokens ? '1' : '', { path: '/', httpOnly: false, secure, sameSite: 'strict', maxAge: tokens ? 7 * 86400 : 0 });
     return response;
 }
 async function handle(request, context) {
@@ -75,7 +80,7 @@ async function handle(request, context) {
         if (url.pathname === '/') base += '/api/v1';
     } catch { return respond({ detail: 'API host configuration needs attention.' }, 503); }
     // Check before forwarding sensitive text or sending a contact alert during a mixed-version rollout.
-    if (protectedOperations.has(path)) {
+    if (protectedOperations.has(path) && !(healthy.until > Date.now() && healthy.base === base)) {
         try {
             const health = await fetch(new URL('/health', base), {
                 cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000),
@@ -85,6 +90,8 @@ async function handle(request, context) {
                 return respond({detail:'AyuSphere storage is temporarily unavailable. Your request was not submitted. For urgent help, use the emergency dialer.'}, 503);
             }
             if (!health.ok || status.care_tools !== 'private-v1') throw new Error();
+            // A healthy answer holds for a minute, so chat and checks don't wait on it every time.
+            healthy = { base, until: Date.now() + 60000 };
         } catch {
             return respond({detail:'This service is updating. Your request was not submitted. For urgent help, use the emergency dialer.'}, 503);
         }

@@ -15,7 +15,29 @@ export async function fetchWithRetry(url, options = {}) {
 export function getNetworkErrorMessage() {
     return navigator.onLine ? 'The service did not confirm the request. Check your connection and try again.' : 'You are offline. Please check your connection.';
 }
+// Pages share a few account reads (contacts, profile, alert history). Keep each answer for
+// a short while and share requests already on their way, so moving between pages is instant.
+// Any change (a non-GET request) or sign-out clears the store.
+const SHARED = /^\/(contacts|profile|sos\/incidents|auth\/me)\/?$/;
+const FRESH_MS = 30000;
+const store = new Map();
+export function clearCache() { store.clear(); }
 export async function fetchAPI(endpoint, options = {}) {
+    const method = (options.method || 'GET').toUpperCase();
+    if (method !== 'GET') { clearCache(); return request(endpoint, options); }
+    if (!SHARED.test(endpoint)) return request(endpoint, options);
+    const key = endpoint.replace(/\/$/, '');
+    const hit = store.get(key);
+    if (hit && hit.until > Date.now()) return copy(await hit.value);
+    const value = request(endpoint, options);
+    store.set(key, { value, until: Date.now() + FRESH_MS });
+    value.catch(() => store.delete(key));
+    return copy(await value);
+}
+function copy(value) {
+    try { return structuredClone(value); } catch { return value; }
+}
+async function request(endpoint, options = {}) {
     const response = await fetchWithRetry(API_URL + endpoint.replace(/\/(?=\?|$)/g, ''), {
         ...options, headers: { 'Content-Type': 'application/json', ...options.headers },
     });
