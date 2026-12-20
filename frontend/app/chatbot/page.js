@@ -59,7 +59,7 @@ export default function CareChat() {
         if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(); }
     }
 
-    return <AppLayout title="Care chat"><EmergencyCall/>
+    return <AppLayout title="Health chat"><EmergencyCall/>
         <section className="card chat-shell" aria-labelledby="chat-title">
             <header className="chat-head">
                 <span className="chat-avatar" aria-hidden="true"><i /></span>

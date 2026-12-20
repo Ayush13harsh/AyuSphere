@@ -34,7 +34,7 @@ export default function Assessment() {
         try {await navigator.clipboard.writeText(notes);setMessage('Notes copied.');}
         catch {setMessage('Select and copy the notes manually.');}
     }
-    return <AppLayout title="Health assessment"><EmergencyCall/>
+    return <AppLayout title="Risk assessment"><EmergencyCall/>
         <section className="card care-flow"><h2>Review your measurements</h2><p>Use your own readings to look up adult blood pressure ranges and BMI. A clinician can assess your personal risk. If you feel seriously unwell, seek help now.</p>
         <form className="care-flow" onSubmit={assess} onChange={()=>setResult(null)}>
             {inputs.map(([name,label,min,max,step])=><div className="form-group" key={name}><label htmlFor={'vital-'+name}>{label}</label><input name={name} id={'vital-'+name} className="form-control" type="number" min={min} max={max} step={step}/></div>)}
