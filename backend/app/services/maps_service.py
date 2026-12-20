@@ -1,4 +1,5 @@
 """Nearby facilities supplied by live directories. Missing contact details stay missing."""
+import asyncio
 import logging
 import math
 import re
@@ -66,6 +67,15 @@ OVERPASS_MIRRORS = (
 )
 
 
+OVERPASS_BUDGET = 20  # seconds across all Overpass servers, so the fallbacks still fit the request
+
+
+def bounding_box(lat, lng, radius):
+    dlat = radius / 111_320
+    dlng = radius / (111_320 * max(math.cos(math.radians(lat)), 0.01))
+    return lat - dlat, lng - dlng, lat + dlat, lng + dlng
+
+
 class MapsService:
     async def get_nearby_hospitals(self, lat, lng, radius=15000, specialty=None):
         headers = {"User-Agent": "AyuSphere/2 (https://ayu-sphere-jade.vercel.app/privacy)"}
@@ -78,11 +88,20 @@ class MapsService:
                 else:
                     return self.nearest(rows, lat, lng, radius)
 
-            try:
-                rows = await self.osm_results(client, lat, lng, radius, specialty)
-            except (httpx.HTTPError, ValueError) as exc:
-                raise DirectoryUnavailable() from exc
-            return self.nearest(rows, lat, lng, radius)
+            # OpenStreetMap first through Overpass (best detail), then Nominatim and Photon,
+            # which answer from the same map data when every Overpass server is busy.
+            sources = (
+                lambda: asyncio.wait_for(self.osm_results(client, lat, lng, radius, specialty), OVERPASS_BUDGET),
+                lambda: self.nominatim_results(client, lat, lng, radius, specialty),
+                lambda: self.photon_results(client, lat, lng, radius, specialty),
+            )
+            for source in sources:
+                try:
+                    rows = await source()
+                except (httpx.HTTPError, ValueError, DirectoryUnavailable, asyncio.TimeoutError):
+                    continue
+                return self.nearest(rows, lat, lng, radius)
+            raise DirectoryUnavailable()
 
     @staticmethod
     def nearest(rows, lat, lng, radius):
@@ -128,7 +147,7 @@ class MapsService:
         # Public Overpass servers are often busy; try the next one rather than failing the search.
         for url in OVERPASS_MIRRORS:
             try:
-                response = await client.post(url, data={"data": query})
+                response = await client.post(url, data={"data": query}, timeout=httpx.Timeout(9, connect=3))
                 response.raise_for_status()
                 candidate = response.json()
             except (httpx.HTTPError, ValueError):
@@ -156,6 +175,73 @@ class MapsService:
                 "specialty_match": specialty_match(specialty, name, tags),
             })
         return rows
+
+
+    @staticmethod
+    async def nominatim_results(client, lat, lng, radius, specialty):
+        south, west, north, east = bounding_box(lat, lng, radius)
+        rows = []
+        for phrase in ("hospital", "clinic"):
+            response = await client.get("https://nominatim.openstreetmap.org/search", params={
+                "q": phrase, "format": "jsonv2", "limit": 40, "bounded": 1, "extratags": 1,
+                "viewbox": f"{west:.5f},{north:.5f},{east:.5f},{south:.5f}",
+            }, timeout=httpx.Timeout(8, connect=3))
+            response.raise_for_status()
+            places = response.json()
+            if not isinstance(places, list):
+                raise DirectoryUnavailable()
+            for place in places:
+                if place.get("category") not in {"amenity", "healthcare"} or place.get("type") not in {"hospital", "clinic"}:
+                    continue
+                tags = place.get("extratags") or {}
+                name = place.get("name") or (place.get("display_name") or "").split(",")[0]
+                if not name:
+                    continue
+                rows.append({
+                    "name": name, "address": ", ".join((place.get("display_name") or "").split(", ")[1:4]) or None,
+                    "lat": place.get("lat"), "lng": place.get("lon"),
+                    "phone": listed_phone(tags.get("contact:phone") or tags.get("phone")), "rating": None,
+                    "source": "OpenStreetMap", "place_id": f"osm:{place.get('osm_type')}:{place.get('osm_id')}",
+                    "specialty_match": specialty_match(specialty, name, tags),
+                })
+        return MapsService.unique(rows)
+
+    @staticmethod
+    async def photon_results(client, lat, lng, radius, specialty):
+        south, west, north, east = bounding_box(lat, lng, radius)
+        rows = []
+        for phrase, tag in (("hospital", "amenity:hospital"), ("clinic", "amenity:clinic")):
+            response = await client.get("https://photon.komoot.io/api/", params={
+                "q": phrase, "osm_tag": tag, "limit": 40, "lang": "en",
+                "bbox": f"{west:.5f},{south:.5f},{east:.5f},{north:.5f}", "lat": f"{lat:.5f}", "lon": f"{lng:.5f}",
+            }, timeout=httpx.Timeout(8, connect=3))
+            response.raise_for_status()
+            features = response.json().get("features")
+            if not isinstance(features, list):
+                raise DirectoryUnavailable()
+            for feature in features:
+                props = feature.get("properties") or {}
+                coords = (feature.get("geometry") or {}).get("coordinates") or []
+                if not props.get("name") or len(coords) != 2:
+                    continue
+                address = ", ".join(filter(None, (props.get("street"), props.get("district"), props.get("city"))))
+                rows.append({
+                    "name": props["name"], "address": address or None, "lat": coords[1], "lng": coords[0],
+                    "phone": None, "rating": None, "source": "OpenStreetMap",
+                    "place_id": f"osm:{props.get('osm_type')}:{props.get('osm_id')}",
+                    "specialty_match": specialty_match(specialty, props["name"], {}),
+                })
+        return MapsService.unique(rows)
+
+    @staticmethod
+    def unique(rows):
+        seen, out = set(), []
+        for row in rows:
+            if row["place_id"] in seen:
+                continue
+            seen.add(row["place_id"])
+            out.append(row)
+        return out
 
 
 maps_service = MapsService()

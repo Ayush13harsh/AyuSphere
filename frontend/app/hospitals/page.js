@@ -46,7 +46,7 @@ export default function Hospitals() {
         const timer = window.setTimeout(async () => {
             try {
                 const places = await fetchAPI('/geocode?q=' + encodeURIComponent(q));
-                if (live && Array.isArray(places)) { setSuggestions(places.slice(0, 5)); setOpen(true); setHighlight(-1); }
+                if (live && typed.current && Array.isArray(places)) { setSuggestions(places.slice(0, 5)); setOpen(true); setHighlight(-1); }
             } catch { if (live) setSuggestions([]); }
         }, 350);
         return () => { live = false; window.clearTimeout(timer); };
@@ -74,8 +74,8 @@ export default function Hospitals() {
     async function searchTyped() {
         const q = query.trim();
         if (!q || loading) return;
-        pending.current = null;
-        setLoading(true); setError(''); setOpen(false);
+        pending.current = null; typed.current = false;
+        setSuggestions([]); setLoading(true); setError(''); setOpen(false);
         try {
             const places = await fetchAPI('/geocode?q=' + encodeURIComponent(q));
             if (!Array.isArray(places) || !places.length) throw new Error('No matching place found. Try a city and country, or a postal code.');
