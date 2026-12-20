@@ -191,7 +191,7 @@ function SosHeart() {
         <g className="sos-pump">
             <path d={d} fill="url(#sos-fill)" />
             <path d="M18 24c4-10 14-13 22-9" fill="none" stroke="url(#sos-gloss)" strokeWidth="7" strokeLinecap="round" />
-            <path className="sos-ecg" d="M14 58h18l5-9 6 17 6-26 6 22 4-4h27" fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            <path className="sos-ecg" d="M27 73h12l3-6 4 11 4-15 4 12 3-2h16" fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </g>
     </svg>;
 }
@@ -228,7 +228,7 @@ function CountUp({ to }) {
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setN(to); return; }
         let raf;
         const start = performance.now();
-        const step = (t) => { const p = Math.min(1, (t - start) / 1300); setN(Math.round(to * (1 - Math.pow(1 - p, 3)))); if (p < 1) raf = requestAnimationFrame(step); };
+        const step = (t) => { const p = Math.min(1, Math.max(0, (t - start) / 1300)); setN(Math.round(to * (1 - Math.pow(1 - p, 3)))); if (p < 1) raf = requestAnimationFrame(step); };
         raf = requestAnimationFrame(step);
         return () => cancelAnimationFrame(raf);
     }, [to]);
