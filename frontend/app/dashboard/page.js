@@ -68,7 +68,7 @@ export default function Dashboard() {
         try {
             if (!navigator.geolocation) throw new Error('This device cannot provide a location. Call your contacts directly.');
             const position = await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve,
-                () => reject(new Error('Your location was unavailable. No alert was sent. You can call your contacts below.')),
+                () => reject(Object.assign(new Error('Your location was unavailable, so no alert was sent.'), { noLocation: true })),
                 { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }));
             spot = { lat: position.coords.latitude, lng: position.coords.longitude };
             setNotice('Submitting your alert to the messaging service…');
@@ -91,7 +91,10 @@ export default function Dashboard() {
         } catch (err) {
             if (spot) {
                 setFallback(spot);
-                setNotice((err.status === 503 ? 'AyuSphere can\'t send texts right now.' : err.message) + ' Send your location from your own phone below, or call your contacts.');
+                setNotice((err.status === 503 ? 'AyuSphere can\'t send texts right now.' : err.message) + ' Send your location from your own phone below, or tap a contact to call.');
+            } else if (err.noLocation) {
+                setFallback({});
+                setNotice(err.message + ' You can still text your contacts from your phone below, or tap a contact to call.');
             } else setNotice(err.message + ' Check alert history before repeating a request.');
         } finally {
             setState('idle');
@@ -149,7 +152,9 @@ export default function Dashboard() {
 function PhoneAlert({ spot, contacts, name }) {
     const [copied, setCopied] = useState(false);
     const who = (name || '').trim().split(/\s+/)[0];
-    const message = `${who ? who + ' here. ' : ''}I need help. My location: https://maps.google.com/?q=${spot.lat.toFixed(6)},${spot.lng.toFixed(6)}`;
+    const where = Number.isFinite(spot.lat) && Number.isFinite(spot.lng)
+        ? ` My location: https://maps.google.com/?q=${spot.lat.toFixed(6)},${spot.lng.toFixed(6)}` : ' Please call me.';
+    const message = `${who ? who + ' here. ' : ''}I need help.${where}`;
     const numbers = [...new Set(contacts.map((c) => dialablePhone(c.phone)).filter(Boolean))];
     // "?&body=" is read by both iPhone and Android messaging apps.
     const smsLink = `sms:${numbers.join(',')}?&body=${encodeURIComponent(message)}`;
@@ -159,7 +164,7 @@ function PhoneAlert({ spot, contacts, name }) {
     }
     return <motion.div className="phone-alert" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
         <strong>Send from your phone</strong>
-        <p>Your messaging app opens with your location filled in for {numbers.length} contact{numbers.length === 1 ? '' : 's'}. You press send.</p>
+        <p>Your messaging app opens with {Number.isFinite(spot.lat) ? 'your location' : 'a request to call you'} filled in for {numbers.length} contact{numbers.length === 1 ? '' : 's'}. You press send.</p>
         <div className="care-actions">
             {numbers.length > 0 && <a className="btn btn-danger" href={smsLink}><Icon name="pin" size={16} /> Text my contacts</a>}
             {canShare && <button type="button" className="btn btn-outline" onClick={() => navigator.share({ text: message }).catch(() => {})}>Share another way</button>}

@@ -409,6 +409,7 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 .sos-button:disabled { opacity: 0.55; }
 .sos-button:disabled i { animation: none; }
 .sos-button.is-sending .sos-core { animation: breathe 0.5s ease-in-out infinite alternate; }
+.sos-button.is-sending .sos-core strong { font-size: 1.15rem; letter-spacing: 0.02em; }
 
 .emergency-card { display: grid; grid-template-columns: auto 1fr auto; gap: 1.1rem; align-items: center; border-color: color-mix(in srgb, var(--danger) 25%, transparent); }
 .emergency-card h2 { font-size: 1.2rem; }
