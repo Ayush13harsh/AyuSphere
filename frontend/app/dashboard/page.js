@@ -43,8 +43,18 @@ export default function Dashboard() {
     const [notice, setNotice] = useState('');
     const busy = useRef(false);
     const alertPanel = useRef(null);
+    const [profile, setProfile] = useState(null);
+    const [locationState, setLocationState] = useState('unknown');
     useEffect(() => {
         fetchAPI('/contacts/').then(setContacts).catch(err => setContactError(err.message));
+        fetchAPI('/profile/').then(setProfile).catch(err => setProfile(err.status === 404 ? {} : null));
+        let status;
+        navigator.permissions?.query({ name: 'geolocation' }).then((result) => {
+            status = result;
+            setLocationState(result.state);
+            result.onchange = () => setLocationState(result.state);
+        }).catch(() => {});
+        return () => { if (status) status.onchange = null; };
     }, []);
     async function sendAlert() {
         if (busy.current) return;
@@ -112,6 +122,7 @@ export default function Dashboard() {
                 </motion.button>
             </div>
         </section>
+        <Readiness profile={profile} contacts={contacts} location={locationState} />
         <EmergencyCall/>
         <EmergencyTools onReady={() => {
             alertPanel.current?.focus();
@@ -121,6 +132,32 @@ export default function Dashboard() {
         <h2 className="care-section-title">Your tools</h2>
         <Stagger className="care-grid">{tools.map(([href,icon,title,detail], i) => <Tilt key={href} className={'tilt-wrap tone-' + tone[i]}><Link href={href} className="card care-tool"><AnimatedIcon name={icon} size={40} className="tool-art" /><div><strong>{title}</strong><span>{detail}</span></div><Icon name="northeast" size={15}/></Link></Tilt>)}</Stagger>
     </AppLayout>;
+}
+function Readiness({ profile, contacts, location }) {
+    if (!profile || !contacts) return <section className="card readiness" aria-busy="true"><span className="skeleton-line">Checking your readiness…</span></section>;
+    const fields = ['name', 'blood_type', 'allergies', 'medications', 'medical_conditions'].filter((k) => profile[k]).length;
+    const items = [
+        { done: fields >= 4, label: 'Medical ID', detail: fields + ' of 5 details filled in', href: '/profile', action: 'Fill in details' },
+        { done: contacts.length >= 2, label: 'Trusted contacts', detail: contacts.length === 1 ? '1 contact saved, 2 or more is safer' : contacts.length + ' contacts saved', href: '/contacts', action: 'Add contacts' },
+        { done: location === 'granted', label: 'Location access', detail: location === 'granted' ? 'Allowed on this device' : location === 'denied' ? 'Blocked in your browser settings' : 'Asked when you send an alert or search', href: '/hospitals', action: 'Try it now' },
+    ];
+    const score = Math.round((items.filter((i) => i.done).length / items.length) * 100);
+    const ring = 2 * Math.PI * 40;
+    return <section className="card readiness" aria-labelledby="ready-title">
+        <div className="ready-ring" aria-label={score + ' percent ready'}>
+            <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" className="ring-track" />
+                <motion.circle cx="50" cy="50" r="40" className="ring-fill" strokeDasharray={ring} initial={{ strokeDashoffset: ring }} animate={{ strokeDashoffset: ring * (1 - score / 100) }} transition={{ duration: 1.3, ease: [0.22, 1, 0.36, 1] }} /></svg>
+            <b>{score}%</b><span>ready</span>
+        </div>
+        <div className="ready-copy">
+            <h2 id="ready-title">Emergency readiness</h2>
+            <ul>{items.map((item) => <li key={item.label} className={item.done ? 'is-done' : ''}>
+                <span className="ready-mark" aria-hidden="true">{item.done ? <Icon name="check" size={14} /> : '!'}</span>
+                <span><strong>{item.label}</strong><small>{item.detail}</small></span>
+                {!item.done && <Link href={item.href} className="text-button">{item.action}</Link>}
+            </li>)}</ul>
+        </div>
+    </section>;
 }
 function initials(name = '') {
     return name.trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('') || '?';

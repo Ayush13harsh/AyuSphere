@@ -114,7 +114,7 @@ export default function Contacts() {
                         <div className="form-group">
                             <label htmlFor="contact-relationship">Relationship</label>
                             <input id="contact-relationship" className="form-control" value={relationship} onChange={e => setRelationship(e.target.value)} placeholder="parent, spouse, friend..." />
-                            <div className="chip-row" role="group" aria-label="Quick relationship">
+                            <div className="chip-row cap" role="group" aria-label="Quick relationship">
                                 {['parent','spouse','sibling','friend','doctor'].map(r => <button type="button" key={r} className={'chip' + (relationship === r ? ' is-on' : '')} aria-pressed={relationship === r} onClick={() => setRelationship(r)}>{r}</button>)}
                             </div>
                         </div>

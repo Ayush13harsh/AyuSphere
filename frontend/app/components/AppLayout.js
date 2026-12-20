@@ -18,6 +18,10 @@ export const pages = [
   ["/chatbot", "Health chat", "guide"],
   ["/profile", "Profile", "profile"],
 ];
+const tints = {
+  "/dashboard": "#fb923c", "/medical-id": "#fb7185", "/contacts": "#c084fc", "/hospitals": "#38bdf8", "/analytics": "#f472b6",
+  "/risk-assessment": "#fbbf24", "/symptom-checker": "#f87171", "/chatbot": "#818cf8", "/profile": "#34d399",
+};
 const mobileMain = ["/dashboard", "/hospitals", "/contacts", "/medical-id"];
 
 function greeting() {
@@ -79,7 +83,7 @@ export default function AppLayout({ children, title }) {
             {pages.map(([path, label, icon]) => (
               <Link key={path} href={path} aria-current={pathname === path ? "page" : undefined}>
                 {pathname === path && <motion.span layoutId="side-pill" className="nav-pill" transition={{ type: "spring", stiffness: 380, damping: 32 }} />}
-                <Icon name={icon} size={18} />
+                <span className="nav-glyph" style={{ "--tint": tints[path] }}><Icon name={icon} size={17} /></span>
                 <span>{label}</span>
               </Link>
             ))}
@@ -96,9 +100,9 @@ export default function AppLayout({ children, title }) {
           className="workspace-main"
           id="workspace-main"
           key={pathname}
-          initial={{ opacity: 0, y: 18 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className={"work-heading" + (overview ? " overview-heading" : "")}>
             <div>
