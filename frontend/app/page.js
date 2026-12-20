@@ -9,7 +9,7 @@ import { Parallax, Reveal, ScrollAtmosphere, ScrollProgress, Stagger, Tilt } fro
 import AnimatedIcon from "./components/AnimatedIcon";
 import { useSearchParams } from "next/navigation";
 import { applyTheme, useTheme } from "./components/useTheme";
-import { API_URL, fetchWithRetry, getNetworkErrorMessage } from "./lib/api";
+import { API_URL, fetchWithRetry, friendlyMessage, getNetworkErrorMessage } from "./lib/api";
 
 const tools = [
   { art: "id", icon: "id", tone: "blue", title: "Medical ID", detail: "Allergies, medicines and conditions on a card you can show a clinician in seconds.", path: "/medical-id" },
@@ -91,7 +91,7 @@ function HomeContent() {
 
   const detail = (data, fallback) => {
     const value = data?.detail;
-    if (Array.isArray(value)) return value.map((item) => item?.msg).filter(Boolean).join(". ") || fallback;
+    if (Array.isArray(value)) return [...new Set(value.map((item) => friendlyMessage(item?.msg)).filter(Boolean))].join(" ") || fallback;
     return typeof value === "string" && value ? value : fallback;
   };
 
