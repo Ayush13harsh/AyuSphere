@@ -12,6 +12,14 @@ export async function fetchWithRetry(url, options = {}) {
         }
     }
 }
+// Turn the API's field checks into plain words people can act on.
+export function friendlyMessage(message) {
+    const text = String(message || '').replace(/^Value error,\s*/i, '');
+    if (/valid email/i.test(text)) return 'Please enter a valid email address.';
+    if (!text) return text;
+    const sentence = text.charAt(0).toUpperCase() + text.slice(1);
+    return /[.!?]$/.test(sentence) ? sentence : sentence + '.';
+}
 export function getNetworkErrorMessage() {
     return navigator.onLine ? 'The service did not confirm the request. Check your connection and try again.' : 'You are offline. Please check your connection.';
 }
@@ -46,7 +54,7 @@ async function request(endpoint, options = {}) {
     if (!response.ok) {
         if (response.status === 401 && window.location.pathname !== '/') window.location.replace('/');
         const detail = data?.detail;
-        const error = new Error(Array.isArray(detail) ? detail.map(item => item.msg).join('. ') :
+        const error = new Error(Array.isArray(detail) ? [...new Set(detail.map(item => friendlyMessage(item?.msg)).filter(Boolean))].join(' ') :
             typeof detail === 'string' ? detail : 'The service could not complete the request.');
         error.status = response.status;
         throw error;
