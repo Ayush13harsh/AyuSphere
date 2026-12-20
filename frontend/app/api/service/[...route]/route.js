@@ -4,6 +4,8 @@ import { geocode } from '../../../lib/geocode';
 export const dynamic = 'force-dynamic';
 // Run next to the API server (Render, Oregon) so each call to it is a short hop.
 export const preferredRegion = 'pdx1';
+// The free API host sleeps when idle and takes about a minute to wake, so leave room to wait for it.
+export const maxDuration = 120;
 const noStore = { 'Cache-Control': 'private, no-store' };
 const respond = (data, status = 200) => NextResponse.json(data, { status, headers: noStore });
 const cookieNames = { access: 'ayu_access', refresh: 'ayu_refresh' };
@@ -16,6 +18,21 @@ const methods = {
 const protectedOperations = new Set(['symptoms/check','symptoms/risk-assess','chatbot/message','sos/trigger']);
 const bodyLimit = 32000;
 let healthy = { base: '', until: 0 };
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+const parse = text => { try { return { ok: true, value: JSON.parse(text) }; } catch { return { ok: false }; } };
+// While the API host wakes, its edge answers with a loading page instead of the app's JSON,
+// so the app never saw the request. Ask /health until the app itself answers, within the budget.
+async function wake(base, deadline) {
+    while (Date.now() < deadline) {
+        try {
+            const left = Math.max(1000, Math.min(10000, deadline - Date.now()));
+            const answer = await fetch(new URL('/health', base), { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(left) });
+            if (parse(await answer.text()).ok) return true;
+        } catch {}
+        await pause(2500);
+    }
+    return false;
+}
 async function readPayload(request) {
     if (Number(request.headers.get('content-length')) > bodyLimit) return null;
     const reader = request.body?.getReader();
@@ -80,12 +97,17 @@ async function handle(request, context) {
         if (url.pathname === '/') base += '/api/v1';
     } catch { return respond({ detail: 'API host configuration needs attention.' }, 503); }
     // Check before forwarding sensitive text or sending a contact alert during a mixed-version rollout.
+    const started = Date.now();
+    const wakeBy = started + 60000;
     if (protectedOperations.has(path) && !(healthy.until > Date.now() && healthy.base === base)) {
         try {
-            const health = await fetch(new URL('/health', base), {
+            const check = () => fetch(new URL('/health', base), {
                 cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000),
             });
-            const status = await health.json().catch(() => ({}));
+            let health = await check();
+            let reading = parse(await health.text());
+            if (!reading.ok && await wake(base, wakeBy)) { health = await check(); reading = parse(await health.text()); }
+            const status = reading.ok && reading.value ? reading.value : {};
             if (status.storage === 'unavailable') {
                 return respond({detail:'AyuSphere storage is temporarily unavailable. Your request was not submitted. For urgent help, use the emergency dialer.'}, 503);
             }
@@ -110,24 +132,36 @@ async function handle(request, context) {
         // Vercel sets x-real-ip to the visitor's address; the API uses it so visitors don't share one rate limit.
         const visitor = (request.headers.get('x-real-ip') || '').trim();
         if (/^[0-9a-f:.]{2,45}$/i.test(visitor)) headers['X-AyuSphere-Client'] = visitor;
-        return fetch(base + '/' + name + search, { method: verb, body: payload, headers, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(45000) });
+        const left = Math.max(5000, Math.min(45000, started + 110000 - Date.now()));
+        return fetch(base + '/' + name + search, { method: verb, body: payload, headers, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(left) });
+    };
+    // Read an answer; if it is the host's loading page, wait for the app and ask once more.
+    // An alert is never sent twice: it only goes after the health check above found the app awake.
+    const ask = async (name, verb, token, payload, search) => {
+        let answer = await call(name, verb, token, payload, search);
+        let text = await answer.text();
+        if (answer.status !== 204 && !parse(text).ok && path !== 'sos/trigger' && await wake(base, wakeBy)) {
+            answer = await call(name, verb, token, payload, search);
+            text = await answer.text();
+        }
+        return { status: answer.status, ok: answer.ok, text };
     };
     try {
         let updated = null;
-        let result = (isPublic || access) ? await call(upstreamPath, method, isPublic ? null : access, body, request.nextUrl.search) : null;
+        let result = (isPublic || access) ? await ask(upstreamPath, method, isPublic ? null : access, body, request.nextUrl.search) : null;
         if (!isPublic && refresh && (!result || result.status === 401)) {
-            const renewal = await call('auth/refresh', 'POST', refresh);
+            const renewal = await ask('auth/refresh', 'POST', refresh);
             if (!renewal.ok) {
                 if (renewal.status === 401 || renewal.status === 403) return setSession(respond({ detail: 'Session expired. Please sign in.' }, 401), null, secure);
                 return respond({ detail: 'Sign-in service unavailable. Please try again.' }, 503);
             }
-            updated = await renewal.json();
+            updated = parse(renewal.text).value || {};
             if (!updated.access_token || !updated.refresh_token) return respond({ detail: 'Sign-in service unavailable.' }, 502);
-            result = await call(upstreamPath, method, updated.access_token, body, request.nextUrl.search);
+            result = await ask(upstreamPath, method, updated.access_token, body, request.nextUrl.search);
         }
         if (!result) return respond({ detail: 'Please sign in.' }, 401);
         let response;
-        const text = await result.text();
+        const text = result.text;
         if (result.status === 204) response = new NextResponse(null, { status: 204, headers: noStore });
         else {
             let data;
