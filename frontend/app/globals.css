@@ -1011,13 +1011,15 @@ html { scroll-padding-top: 5.5rem; }
 .heading-art { padding: 6px; border-radius: 16px; flex: none; }
 .heading-art svg { width: 40px; height: 40px; }
 
-/* Light behind the workspace: three slow fields of colour, kept soft so text stays calm. */
-.work-glow { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-.work-glow i { position: absolute; width: 46vmax; aspect-ratio: 1; border-radius: 50%; filter: blur(90px); opacity: 0.32; animation: drift 30s var(--ease) infinite alternate; }
-.work-glow i:nth-child(1) { left: -12vmax; top: 8vh; background: radial-gradient(circle, #e11d48, transparent 65%); }
-.work-glow i:nth-child(2) { right: -14vmax; top: 30vh; background: radial-gradient(circle, #f6a77f, transparent 65%); animation-duration: 36s; animation-delay: -10s; }
-.work-glow i:nth-child(3) { left: 30vw; bottom: -26vmax; background: radial-gradient(circle, #8b5cf6, transparent 65%); animation-duration: 42s; animation-delay: -18s; }
-[data-theme="light"] .work-glow i { opacity: 0.16; }
+/* Light behind the workspace: soft fields of colour drawn as plain gradients (no blur
+   filter, so it costs the phone nothing), under the drifting aurora. */
+.work-glow { position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(38vmax 34vmax at 6% 22%, rgba(225, 29, 72, 0.16), transparent 70%),
+    radial-gradient(34vmax 30vmax at 96% 46%, rgba(246, 167, 127, 0.13), transparent 70%),
+    radial-gradient(40vmax 30vmax at 52% 104%, rgba(139, 92, 246, 0.13), transparent 70%); }
+.work-glow i { display: none; }
+[data-theme="light"] .work-glow { opacity: 0.6; }
 
 /* Blocks rise into place as they scroll into view, like the landing sections. */
 @keyframes work-rise { from { opacity: 0; transform: translateY(26px) scale(0.985); } }
@@ -1035,6 +1037,5 @@ html { scroll-padding-top: 5.5rem; }
 }
 @media (max-width: 640px) {
   .workspace .mobile-nav a, .workspace .mobile-nav button { font-size: 0.74rem; }
-  .work-glow i { opacity: 0.24; }
 }
 @media print { .work-glow, .scroll-progress, .scroll-atmosphere { display: none; } }
