@@ -8,7 +8,7 @@ from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 from starlette.concurrency import run_in_threadpool
 
-from app.core.limiter import limiter
+from app.core.limiter import limited
 from app.core.security import (create_access_token, create_refresh_token, get_password_hash,
                                otp_digest, verify_password, verify_token)
 from app.db.mongodb import db
@@ -76,7 +76,7 @@ async def consume_code(email, purpose, code):
 
 
 @router.post("/signup")
-@limiter.limit("10/minute")
+@limited(10)
 async def signup(request: Request, user: UserCreate):
     if await db.db.users.find_one({"email": user.email}, {"_id": 1}):
         raise HTTPException(400, "Email already registered")
@@ -85,7 +85,7 @@ async def signup(request: Request, user: UserCreate):
 
 
 @router.post("/verify-signup", response_model=Token, status_code=status.HTTP_201_CREATED)
-@limiter.limit("20/minute")
+@limited(20)
 async def verify_signup(request: Request, data: VerifySignupRequest):
     await consume_code(data.email, "signup", data.otp)
     user = {"email": data.email, "hashed_password": await run_in_threadpool(get_password_hash, data.password)}
@@ -97,7 +97,7 @@ async def verify_signup(request: Request, data: VerifySignupRequest):
 
 
 @router.post("/forgot-password")
-@limiter.limit("10/minute")
+@limited(10)
 async def forgot_password(request: Request, data: ForgotPasswordRequest):
     if await db.db.users.find_one({"email": data.email, "deleting": {"$ne": True}}, {"_id": 1}):
         await issue_code(data.email, "reset_password")
@@ -105,7 +105,7 @@ async def forgot_password(request: Request, data: ForgotPasswordRequest):
 
 
 @router.post("/reset-password")
-@limiter.limit("20/minute")
+@limited(20)
 async def reset_password(request: Request, data: ResetPasswordRequest):
     await consume_code(data.email, "reset_password", data.otp)
     hashed = await run_in_threadpool(get_password_hash, data.new_password)
@@ -118,7 +118,7 @@ async def reset_password(request: Request, data: ResetPasswordRequest):
 
 
 @router.post("/login", response_model=Token)
-@limiter.limit("20/minute")
+@limited(20)
 async def login(request: Request, form_data: OAuth2PasswordRequestForm = Depends()):
     email = form_data.username.strip().lower()
     password = form_data.password
@@ -148,7 +148,7 @@ async def login(request: Request, form_data: OAuth2PasswordRequestForm = Depends
 
 
 @router.post("/refresh", response_model=Token)
-@limiter.limit("60/minute")
+@limited(60)
 async def refresh_token(request: Request, token: str = Depends(oauth2_scheme)):
     return session_tokens(await token_owner(token, "refresh"))
 

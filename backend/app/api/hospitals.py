@@ -1,12 +1,12 @@
 from fastapi import APIRouter, Query, Depends, HTTPException, Request
 from app.services.maps_service import DirectoryUnavailable, maps_service
 from app.api.auth import get_current_user
-from app.core.limiter import limiter
+from app.core.limiter import limited
 
 router = APIRouter()
 
 @router.get("/hospitals")
-@limiter.limit("10/minute")
+@limited(20)
 async def get_hospitals(
     request: Request,
     lat: float = Query(..., ge=-90, le=90),

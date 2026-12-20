@@ -955,3 +955,8 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 
 .finder-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .finder-error .btn-sm { flex: none; }
+
+/* Send the alert from the person's own phone when server texts are unavailable */
+.phone-alert { margin-top: 0.9rem; padding: 1rem 1.1rem; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--danger, #e5484d) 45%, transparent); background: color-mix(in srgb, var(--danger, #e5484d) 10%, var(--panel)); }
+.phone-alert strong { display: block; font-size: 1.02rem; }
+.phone-alert p { margin: 0.3rem 0 0.75rem; color: var(--ink-soft, inherit); font-size: 0.92rem; }

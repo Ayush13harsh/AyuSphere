@@ -100,6 +100,9 @@ async function handle(request, context) {
         const headers = {};
         if (payload !== undefined) headers['Content-Type'] = request.headers.get('content-type') || 'application/json';
         if (token) headers.Authorization = 'Bearer ' + token;
+        // Vercel sets x-real-ip to the visitor's address; the API uses it so visitors don't share one rate limit.
+        const visitor = (request.headers.get('x-real-ip') || '').trim();
+        if (/^[0-9a-f:.]{2,45}$/i.test(visitor)) headers['X-AyuSphere-Client'] = visitor;
         return fetch(base + '/' + name + search, { method: verb, body: payload, headers, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(45000) });
     };
     try {

@@ -113,6 +113,9 @@ public final class MainActivity extends Activity {
                 String scheme = uri.getScheme();
                 if ("tel".equalsIgnoreCase(scheme)) {
                     dial(uri.getSchemeSpecificPart());
+                } else if ("sms".equalsIgnoreCase(scheme) || "smsto".equalsIgnoreCase(scheme)) {
+                    // Opens the messaging app with the alert filled in; the person still presses send.
+                    if (request.hasGesture()) text(uri.getSchemeSpecificPart());
                 } else if ("https".equalsIgnoreCase(scheme) || "mailto".equalsIgnoreCase(scheme)) {
                     String action = "mailto".equalsIgnoreCase(scheme) ? Intent.ACTION_SENDTO : Intent.ACTION_VIEW;
                     if (request.hasGesture()) launch(new Intent(action, uri));
@@ -258,6 +261,25 @@ public final class MainActivity extends Activity {
         String value = Routes.number(raw);
         if (value.isEmpty()) { Toast.makeText(this, "This number cannot be dialed.", Toast.LENGTH_LONG).show(); return; }
         launch(new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", value, null)));
+    }
+
+    private void text(String part) {
+        // part looks like "+911234567890,+919876543210?&body=..."; keep only valid numbers.
+        int split = part.indexOf('?');
+        StringBuilder to = new StringBuilder();
+        for (String raw : (split < 0 ? part : part.substring(0, split)).split(",")) {
+            String value = Routes.number(raw);
+            if (!value.isEmpty()) to.append(to.length() == 0 ? "" : ";").append(value);
+        }
+        String body = "";
+        if (split >= 0) {
+            for (String pair : part.substring(split + 1).split("&")) {
+                if (pair.startsWith("body=")) body = pair.substring(5);
+            }
+        }
+        Intent intent = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + to));
+        if (!body.isEmpty()) intent.putExtra("sms_body", body);
+        launch(intent);
     }
 
     private void launch(Intent intent) {
