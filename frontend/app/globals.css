@@ -1092,7 +1092,7 @@ html { scroll-padding-top: 5.5rem; }
    and the landing tool cards. No side menu. */
 .app-shell { min-height: 100vh; }
 .app-links a { position: relative; }
-.app-links a > span { position: relative; z-index: 1; }
+.app-links a > span:not(.top-pill) { position: relative; z-index: 1; }
 .app-links a[aria-current="page"] { color: var(--ink); }
 .top-pill { position: absolute; inset: 0; border-radius: 999px; background: var(--panel); border: 1px solid var(--line-strong); box-shadow: 0 8px 22px -14px rgba(0, 0, 0, 0.6); }
 .more-wrap { position: relative; }
@@ -1118,7 +1118,7 @@ html { scroll-padding-top: 5.5rem; }
 .app-hero .avatar-row { margin: 1.2rem 0 1.4rem; }
 .app-hero .confirm-box, .app-hero .sos-notice, .app-hero .phone-alert { max-width: 34rem; }
 .app-hero:focus { outline: none; }
-.heart-center { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; }
+.heart-center { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; pointer-events: none; }
 .heart-sos { pointer-events: auto; position: relative; width: 34%; aspect-ratio: 1; margin-top: 4%; border-radius: 50%; border: 0; display: grid; place-content: center; justify-items: center; gap: 0.15rem; color: #fff; cursor: pointer; text-shadow: 0 2px 14px rgba(90, 0, 15, 0.75); background: radial-gradient(circle, rgba(110, 0, 18, 0.42), rgba(110, 0, 18, 0.12) 55%, transparent 72%); animation: beat 1.4s cubic-bezier(0.45, 0, 0.25, 1) infinite; transform-origin: 50% 55%; transition: filter 0.3s var(--ease); }
 .heart-sos strong { font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif; font-size: clamp(1.9rem, 4.2vw, 3.2rem); font-weight: 800; letter-spacing: 0.08em; line-height: 1; }
 .heart-sos small { font-size: clamp(0.72rem, 1vw, 0.88rem); font-weight: 700; opacity: 0.92; }
