@@ -83,6 +83,16 @@ async function handle(request, context) {
         if (places === null) return respond({ detail: 'Place search is unavailable right now. Try Use my location.' }, 503);
         return respond(places);
     }
+    // Start the free API host waking as soon as someone opens the site, so it is ready by sign-in.
+    if (path === 'wake' && method === 'GET') {
+        let target = (process.env.AYUSPHERE_API_URL || process.env.NEXT_PUBLIC_API_URL || 'https://ayusphere-backend.onrender.com/api/v1').trim();
+        try {
+            const url = new URL('/health', target);
+            if (url.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) throw new Error();
+            if (!(healthy.until > Date.now())) await fetch(url, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(2500) }).catch(() => {});
+        } catch {}
+        return respond({ ok: true });
+    }
     const isPublic = method === 'POST' && publicPosts.includes(path);
     const isContact = /^contacts\/[a-f\d]{24}$/i.test(path) && ['DELETE','PUT'].includes(method);
     if (!isPublic && !isContact && !methods[path]?.includes(method)) return respond({ detail: 'Unavailable operation.' }, 404);

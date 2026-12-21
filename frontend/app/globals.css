@@ -1022,7 +1022,7 @@ html { scroll-padding-top: 5.5rem; }
 [data-theme="light"] .work-glow { opacity: 0.6; }
 
 /* Blocks rise into place as they scroll into view, like the landing sections. */
-@keyframes work-rise { from { opacity: 0; transform: translateY(26px) scale(0.985); } }
+@keyframes work-rise { from { opacity: 0; translate: 0 26px; scale: 0.985; } }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .workspace .page-stack > :is(section, .card, details, .care-grid, h2) { animation: work-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
@@ -1039,3 +1039,136 @@ html { scroll-padding-top: 5.5rem; }
   .workspace .mobile-nav a, .workspace .mobile-nav button { font-size: 0.74rem; }
 }
 @media print { .work-glow, .scroll-progress, .scroll-atmosphere { display: none; } }
+
+/* ---------- Signed-in, alive ----------
+   SOS is a glossy heart that beats (lub-dub), with SOS and a beating pulse icon
+   inside it and heart-shaped ripples going out. Cards follow the pointer with a
+   soft light and a slight 3D tilt, as on the landing page. */
+.sos-button { width: clamp(200px, 24vw, 250px); }
+.sos-heart { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 22px 34px color-mix(in srgb, var(--danger) 55%, transparent)); }
+.sos-heart .sos-pump { transform-box: fill-box; transform-origin: 50% 55%; animation: lubdub 1.15s ease-in-out infinite; }
+.sos-wave { fill: none; stroke: var(--danger); stroke-width: 1.6; transform-box: fill-box; transform-origin: 50% 55%; opacity: 0; animation: heart-wave 2.6s var(--ease) infinite; }
+.sos-wave.w2 { animation-delay: 0.85s; }
+.sos-wave.w3 { animation-delay: 1.7s; }
+.sos-ecg { stroke-dasharray: 130; stroke-dashoffset: 130; animation: ecg-run 2.3s linear infinite; }
+@keyframes lubdub { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.075); } 24% { transform: scale(0.985); } 36% { transform: scale(1.05); } 56% { transform: scale(1); } }
+@keyframes heart-wave { 0% { transform: scale(0.92); opacity: 0.7; } 100% { transform: scale(1.38); opacity: 0; } }
+@keyframes ecg-run { 0% { stroke-dashoffset: 130; } 60% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -130; } }
+.sos-button .sos-core { inset: 12% 18% 34%; background: none; box-shadow: none; border-radius: 0; gap: 0.1rem; animation: lubdub 1.15s ease-in-out infinite; text-shadow: 0 2px 10px rgba(120, 0, 20, 0.45); }
+.sos-button .sos-core strong { font-size: clamp(1.9rem, 3.2vw, 2.4rem); }
+.sos-button .sos-core small { font-size: 0.8rem; max-width: 8.5rem; }
+.sos-beat { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.5); animation: beat-icon 1.15s ease-in-out infinite; }
+@keyframes beat-icon { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.45); } 12% { transform: scale(1.22); } 36% { transform: scale(1.12); box-shadow: 0 0 0 8px rgba(255, 255, 255, 0); } }
+.sos-button:disabled { opacity: 0.7; }
+.sos-button:disabled .sos-wave { animation: none; }
+.sos-button.is-sending .sos-pump, .sos-button.is-sending .sos-core { animation-duration: 0.6s; }
+.sos-button.is-sending .sos-core strong { font-size: 1.2rem; }
+.sos-button i { display: none; }
+
+/* Pointer light and gentle 3D tilt on signed-in cards (desktop with a mouse only). */
+.workspace .card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.45s var(--ease); background: radial-gradient(460px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.085), transparent 62%); z-index: -1; }
+[data-theme="light"] .workspace .card::before { background: radial-gradient(460px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.9), transparent 62%); }
+.workspace .card.is-lit::before { opacity: 1; }
+.workspace .card { isolation: isolate; transition: transform 0.55s var(--ease), border-color 0.35s var(--ease), box-shadow 0.35s var(--ease); }
+.workspace .card.is-tilt { transform: perspective(1400px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-3px); box-shadow: 0 34px 70px -38px rgba(0, 0, 0, 0.85), var(--glass-inner); }
+
+/* Small touches that answer the pointer. */
+.workspace .side-nav .nav-glyph { transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease); }
+.workspace .side-nav a:hover .nav-glyph, .workspace .side-nav a[aria-current="page"] .nav-glyph { transform: translateY(-1px) rotate(-6deg) scale(1.1); box-shadow: 0 8px 20px -8px var(--tint); }
+.heading-art { animation: work-float 6s ease-in-out infinite; }
+@keyframes work-float { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-5px) rotate(-4deg); } }
+.workspace .list-item, .workspace .care-results li { transition: transform 0.35s var(--ease), border-color 0.25s, box-shadow 0.35s var(--ease); }
+.workspace .list-item:hover, .workspace .care-results li:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); box-shadow: 0 18px 40px -26px rgba(0, 0, 0, 0.8); }
+.workspace .ready-copy li { transition: transform 0.35s var(--ease), border-color 0.25s; }
+.workspace .ready-copy li:hover { transform: translateX(4px); }
+@media (prefers-reduced-motion: reduce) {
+  .sos-heart .sos-pump, .sos-wave, .sos-ecg, .sos-button .sos-core, .sos-beat, .heading-art { animation: none; }
+  .workspace .card.is-tilt { transform: none; }
+}
+
+/* ---------- Signed-in shell, landing layout ----------
+   After sign-in the site keeps the landing page's own frame: the same top bar,
+   wide open sections with big serif headlines, the beating heart, glow fields,
+   and the landing tool cards. No side menu. */
+.app-shell { min-height: 100vh; }
+.app-links a { position: relative; }
+.app-links a > span:not(.top-pill) { position: relative; z-index: 1; }
+.app-links a[aria-current="page"] { color: var(--ink); }
+.top-pill { position: absolute; inset: 0; border-radius: 999px; background: var(--panel); border: 1px solid var(--line-strong); box-shadow: 0 8px 22px -14px rgba(0, 0, 0, 0.6); }
+.more-wrap { position: relative; }
+.more-toggle { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.9rem; border-radius: 999px; border: 1px solid transparent; background: none; color: var(--muted); font-weight: 600; font-size: 0.95rem; transition: color 0.2s, background 0.2s; }
+.more-toggle:hover, .more-toggle[aria-expanded="true"] { color: var(--ink); background: var(--panel); }
+.more-toggle.is-on { color: var(--ink); background: var(--panel); border-color: var(--line-strong); }
+.more-pop { position: absolute; top: calc(100% + 12px); left: 0; z-index: 60; width: 400px; display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; padding: 0.55rem; border-radius: 22px; background: var(--panel-solid); border: 1px solid var(--line-strong); box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.75); transform-origin: 20% 0; }
+.more-pop a { display: flex; align-items: center; gap: 0.6rem; white-space: nowrap; padding: 0.55rem 0.65rem; border-radius: 15px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 0.95rem; transition: background 0.2s, transform 0.25s var(--ease); }
+.more-pop a:hover, .more-pop a[aria-current="page"] { background: var(--panel-hover); transform: translateY(-1px); }
+.pop-art { padding: 4px; border-radius: 12px; }
+.signout-pill { border: 0; cursor: pointer; }
+.app-main { min-height: 70vh; }
+.app-content { width: min(calc(100% - 2.5rem), var(--max)); margin: 0 auto; padding-bottom: 2rem; }
+.app-content.overview-content { width: 100%; }
+.overview-content > .page-stack { display: block; }
+.app-footer { margin-top: 4.5rem; }
+.app-section .feature { color: var(--ink); text-decoration: none; }
+
+/* Overview hero: the landing heart, with SOS beating at its centre. */
+.app-hero { min-height: min(88vh, 820px); }
+.app-hero h1 { font-size: clamp(2.9rem, 6.8vw, 5.6rem); }
+.app-hero .hero-description { max-width: 34rem; }
+.app-hero .avatar-row { margin: 1.2rem 0 1.4rem; }
+.app-hero .confirm-box, .app-hero .sos-notice, .app-hero .phone-alert { max-width: 34rem; }
+.app-hero:focus { outline: none; }
+.heart-center { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; pointer-events: none; }
+.heart-sos { pointer-events: auto; position: relative; width: 34%; aspect-ratio: 1; margin-top: 4%; border-radius: 50%; border: 0; display: grid; place-content: center; justify-items: center; gap: 0.15rem; color: #fff; cursor: pointer; text-shadow: 0 2px 14px rgba(90, 0, 15, 0.75); background: radial-gradient(circle, rgba(110, 0, 18, 0.42), rgba(110, 0, 18, 0.12) 55%, transparent 72%); animation: beat 1.4s cubic-bezier(0.45, 0, 0.25, 1) infinite; transform-origin: 50% 55%; transition: filter 0.3s var(--ease); }
+.heart-sos strong { font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif; font-size: clamp(1.9rem, 4.2vw, 3.2rem); font-weight: 800; letter-spacing: 0.08em; line-height: 1; }
+.heart-sos small { font-size: clamp(0.72rem, 1vw, 0.88rem); font-weight: 700; opacity: 0.92; }
+.heart-sos .sos-beat { width: clamp(28px, 3vw, 38px); height: clamp(28px, 3vw, 38px); }
+.heart-sos:hover:not(:disabled) { filter: brightness(1.15) drop-shadow(0 0 18px rgba(255, 90, 79, 0.6)); }
+.heart-sos:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.heart-sos:disabled { cursor: not-allowed; }
+.heart-sos.is-sending { animation-duration: 0.6s; }
+[data-theme="light"] .heart-sos { text-shadow: 0 2px 12px rgba(90, 0, 15, 0.8); }
+
+/* Other pages: a landing-style opening with the page's own moving picture. */
+.page-hero { position: relative; width: min(calc(100% - 2.5rem), var(--max)); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr); align-items: center; gap: 2rem; padding: clamp(2rem, 5vw, 4rem) 0 clamp(1.8rem, 3.5vw, 3rem); }
+.page-hero h1 { margin: 1.2rem 0 0.9rem; font-size: clamp(2.6rem, 6vw, 4.8rem); line-height: 1; letter-spacing: -0.02em; }
+.page-hero h1 { perspective: 900px; }
+.page-hero .headline em { display: inline-block; font-size: 1em; padding-right: 0.06em; }
+.page-hero .hero-description { color: var(--muted); font-size: 1.15rem; max-width: 36rem; }
+.back-pill { text-decoration: none; transition: color 0.2s, border-color 0.2s, transform 0.25s var(--ease); }
+.back-pill:hover { color: var(--ink); border-color: var(--accent); transform: translateX(-2px); }
+.page-hero-art { position: relative; justify-self: center; width: clamp(170px, 20vw, 250px); aspect-ratio: 1; display: grid; place-items: center; }
+.page-hero-art .hero-art { position: relative; z-index: 2; padding: 18px; border-radius: 40px; animation: work-float 6s ease-in-out infinite; }
+.page-hero-art .hero-art svg { width: clamp(88px, 10vw, 124px); height: auto; }
+.art-glow { position: absolute; inset: 10%; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 38%, transparent), transparent 70%); filter: blur(22px); animation: breathe 3.2s ease-in-out infinite alternate; }
+.art-ring { position: absolute; inset: 0; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.art-ring.r1 { transform: rotateX(68deg); animation: ring-spin 14s linear infinite; }
+.art-ring.r2 { inset: 8%; transform: rotateY(70deg); border-color: color-mix(in srgb, var(--heart) 35%, transparent); animation: ring-spin 18s linear infinite reverse; }
+.art-ring::after { content: ""; position: absolute; top: -4px; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+.art-ring.r2::after { background: var(--heart); box-shadow: 0 0 12px var(--heart); }
+@keyframes ring-spin { to { rotate: 360deg; } }
+
+@media (max-width: 1080px) { .more-pop { left: auto; right: 0; } }
+@media (max-width: 860px) {
+  .page-hero { grid-template-columns: 1fr; gap: 0.5rem; padding-top: 1.4rem; }
+  .page-hero-art { order: -1; justify-self: start; width: 140px; }
+  .page-hero-art .hero-art svg { width: 76px; }
+  .app-hero { min-height: auto; }
+  .app-hero .hero-visual { max-width: 430px; width: 100%; }
+  .signout-pill > span { display: none; }
+  .app-content { width: calc(100% - 1.5rem); padding-bottom: 6rem; }
+  .page-hero { width: calc(100% - 1.5rem); }
+}
+/* Signed-in pages share the landing page's colours and type; only the page content
+   below each opening keeps the roomier signed-in card styles. */
+.app-content.workspace, .help-stack.workspace { min-height: 0; }
+.app-shell .mobile-nav a, .app-shell .mobile-nav button { font-size: 0.74rem; }
+.help-stack { margin-top: 0.4rem; }
+.ready-wait { color: var(--muted); margin: -1rem 0 1.4rem; }
+.ready-step .feature-go { position: relative; z-index: 2; margin-top: 1rem; display: inline-flex; text-decoration: none; }
+.ready-badge { display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 1rem; padding: 0.3rem 0.8rem; border-radius: 999px; font-size: 0.85rem; font-weight: 700; color: #34d399; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(52, 211, 153, 0.35); }
+[data-theme="light"] .ready-badge { color: #047857; background: rgba(16, 185, 129, 0.1); }
+.ready-step.is-done .how-num { color: #34d399; border-color: rgba(52, 211, 153, 0.45); box-shadow: 0 0 22px -6px rgba(52, 211, 153, 0.6); }
+[data-theme="light"] .ready-step.is-done .how-num { color: #059669; }
+.ready-step:not(.is-done) .how-num { color: var(--danger); }
+@media (prefers-reduced-motion: reduce) { .heart-sos, .page-hero-art .hero-art, .art-ring, .art-glow { animation: none; } }

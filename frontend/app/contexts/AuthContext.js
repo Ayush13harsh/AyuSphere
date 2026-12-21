@@ -16,6 +16,8 @@ export function AuthProvider({ children }) {
         // Invalidate the previous release's browser-readable credentials on this device.
         try { localStorage.removeItem('access_token'); localStorage.removeItem('refresh_token'); } catch {}
         let active = true;
+        // Wake the free API host in the background on every first visit, signed in or not.
+        fetch('/api/service/wake', { cache: 'no-store' }).catch(() => {});
         // The session hint cookie answers at once; the server check below confirms it.
         if (/(?:^|; )ayu_session=1(?:;|$)/.test(document.cookie)) setSignedIn(true);
         fetchAPI('/session').then(data => { if (active && !sessionChanged.current) setSignedIn(data.signedIn); })

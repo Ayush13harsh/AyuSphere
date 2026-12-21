@@ -117,7 +117,7 @@ function Satellite({ item, index, total, clock, paused, setPaused, still }) {
   );
 }
 
-export default function HeartStage({ className = "", satellites = [] }) {
+export default function HeartStage({ className = "", satellites = [], center = null }) {
   const ref = useRef(null);
   const reduce = useReducedMotion();
   const [paused, setPaused] = useState(false);
@@ -164,6 +164,7 @@ export default function HeartStage({ className = "", satellites = [] }) {
         </svg>
       </div>
       <Rings layer="front" />
+      {center && <div className="heart-center">{center}</div>}
       {satellites.map((item, i) => (
         <Satellite key={item.label} item={item} index={i} total={satellites.length} clock={clock} paused={paused} setPaused={setPaused} still={reduce} />
       ))}
