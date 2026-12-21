@@ -1132,7 +1132,8 @@ html { scroll-padding-top: 5.5rem; }
 /* Other pages: a landing-style opening with the page's own moving picture. */
 .page-hero { position: relative; width: min(calc(100% - 2.5rem), var(--max)); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr); align-items: center; gap: 2rem; padding: clamp(2rem, 5vw, 4rem) 0 clamp(1.8rem, 3.5vw, 3rem); }
 .page-hero h1 { margin: 1.2rem 0 0.9rem; font-size: clamp(2.6rem, 6vw, 4.8rem); line-height: 1; letter-spacing: -0.02em; }
-.page-hero h1 em { background: linear-gradient(100deg, var(--accent-2) 0%, var(--accent) 55%, var(--accent-2) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 0.06em; }
+.page-hero h1 { perspective: 900px; }
+.page-hero .headline em { display: inline-block; font-size: 1em; padding-right: 0.06em; }
 .page-hero .hero-description { color: var(--muted); font-size: 1.15rem; max-width: 36rem; }
 .back-pill { text-decoration: none; transition: color 0.2s, border-color 0.2s, transform 0.25s var(--ease); }
 .back-pill:hover { color: var(--ink); border-color: var(--accent); transform: translateX(-2px); }
@@ -1158,4 +1159,16 @@ html { scroll-padding-top: 5.5rem; }
   .app-content { width: calc(100% - 1.5rem); padding-bottom: 6rem; }
   .page-hero { width: calc(100% - 1.5rem); }
 }
+/* Signed-in pages share the landing page's colours and type; only the page content
+   below each opening keeps the roomier signed-in card styles. */
+.app-content.workspace, .help-stack.workspace { min-height: 0; }
+.app-shell .mobile-nav a, .app-shell .mobile-nav button { font-size: 0.74rem; }
+.help-stack { margin-top: 0.4rem; }
+.ready-wait { color: var(--muted); margin: -1rem 0 1.4rem; }
+.ready-step .feature-go { position: relative; z-index: 2; margin-top: 1rem; display: inline-flex; text-decoration: none; }
+.ready-badge { display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 1rem; padding: 0.3rem 0.8rem; border-radius: 999px; font-size: 0.85rem; font-weight: 700; color: #34d399; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(52, 211, 153, 0.35); }
+[data-theme="light"] .ready-badge { color: #047857; background: rgba(16, 185, 129, 0.1); }
+.ready-step.is-done .how-num { color: #34d399; border-color: rgba(52, 211, 153, 0.45); box-shadow: 0 0 22px -6px rgba(52, 211, 153, 0.6); }
+[data-theme="light"] .ready-step.is-done .how-num { color: #059669; }
+.ready-step:not(.is-done) .how-num { color: var(--danger); }
 @media (prefers-reduced-motion: reduce) { .heart-sos, .page-hero-art .hero-art, .art-ring, .art-glow { animation: none; } }

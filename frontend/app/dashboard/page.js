@@ -8,19 +8,29 @@ import EmergencyCall from '../components/EmergencyCall';
 import { fetchAPI } from '../lib/api';
 import { Icon } from '../components/CareIcon';
 import { dialablePhone } from '../lib/phone';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { applyTheme } from '../components/useTheme';
 import { Parallax, Reveal, Stagger, Tilt } from '../components/Motion';
 import HeartStage from '../components/HeartStage';
 import { useRouter } from 'next/navigation';
 
 const tools = [
-    ['/hospitals', 'map', 'Find hospitals', 'Search a city or use your location.'],
-    ['/contacts', 'people', 'Emergency contacts', 'Choose who receives your location alerts.'],
-    ['/medical-id', 'id', 'Medical ID', 'View your saved health information.'],
-    ['/analytics', 'chart', 'Alert analytics', 'Explore trends and recorded contact alerts.'],
-    ['/symptom-checker', 'symptom', 'Symptom checker', 'Review symptoms and find a care department.'],
-    ['/risk-assessment', 'gauge', 'Risk assessment', 'Review measurements and prepare visit notes.'],
-    ['/chatbot', 'chat', 'Health chat', 'Ask a question or explore the app guide.'],
+    { art: 'id', tone: 'blue', title: 'Medical ID', detail: 'Allergies, medicines and conditions on a card you can show a clinician in seconds.', path: '/medical-id' },
+    { art: 'people', tone: 'coral', title: 'Trusted contacts', detail: 'Keep the right numbers close and choose when to text them your location.', path: '/contacts' },
+    { art: 'map', tone: 'sky', title: 'Hospital map', detail: 'Find nearby facilities, get directions and call a listed number before you travel.', path: '/hospitals' },
+    { art: 'symptom', tone: 'violet', title: 'Symptom checker', detail: 'Turn what you feel into a clear visit summary and the right department.', path: '/symptom-checker' },
+    { art: 'gauge', tone: 'amber', title: 'Measurement review', detail: 'Check blood pressure ranges and BMI against trusted references.', path: '/risk-assessment' },
+    { art: 'chat', tone: 'sky', title: 'Health chat', detail: 'Ask how to find care or use your workspace, any time.', path: '/chatbot' },
+];
+const ticker = [
+    { label: 'Medical ID', icon: 'id', path: '/medical-id' },
+    { label: 'Trusted contacts', icon: 'people', path: '/contacts' },
+    { label: 'Hospital map', icon: 'map', path: '/hospitals' },
+    { label: 'Alert history', icon: 'chart', path: '/analytics' },
+    { label: 'Symptom checker', icon: 'symptom', path: '/symptom-checker' },
+    { label: 'Visit notes', icon: 'notes', path: '/risk-assessment' },
+    { label: 'Health chat', icon: 'chat', path: '/chatbot' },
+    { label: 'Dark and light themes', icon: 'theme', action: 'theme' },
 ];
 // Retain only a random request identifier across a reload or a visit to alert history.
 // The API can then recognize a retry after a lost response. No location is stored here.
@@ -113,49 +123,57 @@ export default function Dashboard() {
             busy.current = false;
         }
     }
-    const tone = ['sky','coral','blue','violet','violet','amber','sky'];
     const ready = contacts?.length > 0 && state !== 'sending';
     const prepare = () => { if (state !== 'confirm' && ready) { setNotice(''); setState('confirm'); } };
     const go = (path) => (e) => { e.preventDefault(); router.push(path); };
     const first = (profile?.name || '').trim().split(/\s+/)[0];
+    const reduce = useReducedMotion();
+    const { scrollYProgress: heroP } = useScroll({ target: alertPanel, offset: ['start start', 'end start'] });
+    const heartY = useTransform(heroP, [0, 1], [0, 160]);
+    const heartScale = useTransform(heroP, [0, 1], [1, 0.84]);
+    const heartTurn = useTransform(heroP, [0, 1], [0, 14]);
+    const copyY = useTransform(heroP, [0, 1], [0, -90]);
+    const copyFade = useTransform(heroP, [0, 0.8], [1, 0.15]);
     return <AppLayout title="Care overview">
         <section ref={alertPanel} tabIndex="-1" className="landing-hero app-hero" aria-labelledby="sos-title">
-            <Parallax glow speed={0.3} className="glow-field f1" />
-            <Parallax glow speed={-0.25} className="glow-field f3" />
             <div className="hero-inner">
-                <div className="hero-copy">
+                <motion.div className="hero-copy" style={reduce ? undefined : { y: copyY, opacity: copyFade }}>
                     <motion.p className="hero-label" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-                        <span className="live-dot red" aria-hidden="true" /> {hello}{first ? ', ' + first : ''}
+                        <span className="live-dot" aria-hidden="true" /> {hello}{first ? ', ' + first : ''}
                     </motion.p>
                     <h1 id="sos-title">
                         <span className="sr-only">Help is one tap away.</span>
                         <span aria-hidden="true" className="headline">
                             {['Help', 'is'].map((word, i) => <motion.span key={word} className="word" initial={{ opacity: 0, y: '0.6em', rotateX: -60 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} transition={{ delay: 0.15 + i * 0.12, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}>{word}</motion.span>)}
-                            <motion.em initial={{ opacity: 0, y: '0.5em' }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>one tap away.</motion.em>
+                            <motion.em initial={{ opacity: 0, y: '0.5em' }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>one tap away.</motion.em>
                         </span>
                     </h1>
-                    <motion.p className="hero-description" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }}>
-                        Tap the heart to send your location by SMS to the people you saved. Your device will ask for location access first.
+                    <motion.p className="hero-description" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}>
+                        Tap SOS in the heart and the people you trust get your location by SMS. Your medical ID and nearby care are one tap away too.
                     </motion.p>
                     {contactError && <p role="alert" className="alert alert-error">{contactError}</p>}
-                    {contacts?.length > 0 && <ul className="avatar-row" aria-label="Saved contacts">{contacts.map((c, i) => <motion.li key={c._id} initial={{opacity:0, scale:.6}} animate={{opacity:1, scale:1}} transition={{delay:.7 + i*.06}}>
-                        {dialablePhone(c.phone) ? <a href={'tel:' + dialablePhone(c.phone)} title={'Call ' + c.name}><span className="avatar">{initials(c.name)}</span><span className="avatar-name">{c.name}</span><small>{c.phone}</small></a>
-                            : <span><span className="avatar">{initials(c.name)}</span><span className="avatar-name">{c.name}</span><small>{c.phone}</small></span>}
-                    </motion.li>)}</ul>}
                     <AnimatePresence mode="wait">
                     {state === 'confirm' ? <motion.div key="confirm" className="confirm-box" initial={{opacity:0, y:10}} animate={{opacity:1, y:0}} exit={{opacity:0, y:-10}}>
                         <p>Send your location now to {contacts.length} saved contact(s)? Standard messaging charges may apply.</p>
                         <div className="care-actions"><button className="btn btn-danger" onClick={sendAlert}>Confirm and send</button><button className="btn btn-outline" onClick={() => setState('idle')}>Cancel</button></div></motion.div> :
-                        contacts?.length ? <motion.div key="actions" className="hero-actions" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-                            <button type="button" className="btn btn-glow" onClick={prepare} disabled={!ready}><Icon name="pulse" size={18} /> {state === 'sending' ? 'Sending…' : 'Send an SOS alert'}</button>
-                            <a className="btn btn-ghost" href="tel:112">Call 112 in India</a>
+                        contacts?.length ? <motion.div key="actions" className="hero-actions" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.85 }}>
+                            <button type="button" className="btn btn-glow" onClick={prepare} disabled={!ready}>{state === 'sending' ? 'Sending…' : 'Send an SOS alert'} <Icon name="arrow" size={18} /></button>
+                            <a className="btn btn-ghost" href="/medical-id" onClick={go('/medical-id')}>Open my medical ID</a>
                         </motion.div> :
                         <motion.p key="empty" initial={{opacity:0}} animate={{opacity:1}}>{contacts === null && !contactError ? <span className="skeleton-line" role="status">{slow ? 'Waking the server. After a quiet spell this takes about 20 seconds…' : 'Loading your contacts…'}</span> : <Link className="btn btn-glow" href="/contacts">Add emergency contacts <Icon name="arrow" size={16}/></Link>}</motion.p>}
                     </AnimatePresence>
                     {notice && <p role="status" className="sos-notice">{notice} <Link href="/analytics">Alert history</Link></p>}
                     {fallback && contacts?.length > 0 && <PhoneAlert spot={fallback} contacts={contacts} name={profile?.name} />}
-                </div>
-                <div className="hero-visual">
+                    {contacts?.length > 0 && <ul className="avatar-row" aria-label="Saved contacts">{contacts.map((c, i) => <motion.li key={c._id} initial={{opacity:0, scale:.6}} animate={{opacity:1, scale:1}} transition={{delay:.95 + i*.06}}>
+                        {dialablePhone(c.phone) ? <a href={'tel:' + dialablePhone(c.phone)} title={'Call ' + c.name}><span className="avatar">{initials(c.name)}</span><span className="avatar-name">{c.name}</span><small>{c.phone}</small></a>
+                            : <span><span className="avatar">{initials(c.name)}</span><span className="avatar-name">{c.name}</span><small>{c.phone}</small></span>}
+                    </motion.li>)}</ul>}
+                    <motion.a href="tel:112" className="hero-sos" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.05 }}>
+                        <span className="sos-ring" aria-hidden="true"><Icon name="call" size={16} /></span>
+                        <span><strong>Emergency? Call 112</strong><small>Ambulance 108 where available · India</small></span>
+                    </motion.a>
+                </motion.div>
+                <motion.div className="hero-visual" style={reduce ? undefined : { y: heartY, scale: heartScale, rotateX: heartTurn, transformPerspective: 1200 }}>
                     <HeartStage
                         satellites={[
                             { icon: 'id', label: 'Medical ID', shape: 'hex', href: '/medical-id', onClick: go('/medical-id') },
@@ -174,47 +192,57 @@ export default function Dashboard() {
                             <small>{state === 'sending' ? 'Sending' : contacts === null ? 'Loading' : contacts.length ? 'Tap to alert' : 'Add contacts'}</small>
                         </button>}
                     />
-                </div>
+                </motion.div>
             </div>
+            <a href="#care-tools" className="scroll-cue" aria-label="Scroll to care tools"><span /></a>
         </section>
 
-        <section className="landing-section app-section" aria-labelledby="ready-title">
-            <Parallax glow speed={0.2} className="glow-field f2" />
-            <Reveal className="section-heading">
-                <p className="eyebrow">Your readiness</p>
-                <h2>Ready for the day <em className="headline-shine">it matters.</em></h2>
-            </Reveal>
-            <Readiness profile={profile} contacts={contacts} location={locationState} slow={slow} />
-        </section>
+        <nav className="ticker" aria-label="AyuSphere features">
+            <div className="ticker-track">
+                {[0, 1].map((copy) => ticker.map((item) => {
+                    const hidden = copy === 1;
+                    const common = { key: copy + item.label, className: 'tick-chip', 'aria-hidden': hidden || undefined, tabIndex: hidden ? -1 : undefined };
+                    const inner = <><AnimatedIcon name={item.icon} size={30} className="tick-art" /><span>{item.label}</span></>;
+                    if (item.action === 'theme') return <button type="button" {...common} onClick={() => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light')}>{inner}</button>;
+                    if (item.href) return <a {...common} href={item.href}>{inner}</a>;
+                    return <Link {...common} href={item.path}>{inner}</Link>;
+                }))}
+            </div>
+        </nav>
 
-        <section className="landing-section app-section tools-section" aria-labelledby="tools-title">
+        <section className="landing-section tools-section" id="care-tools" aria-labelledby="tools-title">
             <Parallax glow speed={0.1} className="section-glow" />
             <Parallax glow speed={0.35} className="glow-field f1" />
             <Parallax glow speed={-0.25} className="glow-field f2" />
+            <Parallax glow speed={0.2} className="glow-field f3" />
             <Parallax glow speed={-0.4} className="glow-field f4" />
             <Reveal className="section-heading">
                 <p className="eyebrow">Everything in one place</p>
                 <h2 id="tools-title">Your care tools, <em className="headline-shine">ready when you are.</em></h2>
             </Reveal>
             <Stagger className="feature-grid">
-                {tools.map(([href, icon, title, detail], i) => (
-                    <Tilt as="a" href={href} onClick={go(href)} className={'feature tone-' + tone[i]} key={href}>
-                        <AnimatedIcon name={icon} className="feature-art" />
-                        <h3>{title}</h3>
-                        <p>{detail}</p>
+                {tools.map((item) => (
+                    <Tilt as="a" href={item.path} onClick={go(item.path)} className={'feature tone-' + item.tone} key={item.path}>
+                        <AnimatedIcon name={item.art} className="feature-art" />
+                        <h3>{item.title}</h3>
+                        <p>{item.detail}</p>
                         <span className="feature-go">Open <Icon name="northeast" size={15} /></span>
                     </Tilt>
                 ))}
             </Stagger>
         </section>
 
-        <section className="landing-section app-section" aria-labelledby="help-title">
-            <Parallax glow speed={0.25} className="glow-field f1" />
+        <ReadySteps profile={profile} contacts={contacts} location={locationState} slow={slow} go={go} />
+
+        <section className="landing-section app-section" id="help-now" aria-labelledby="help-title">
+            <Parallax glow speed={0.1} className="section-glow" />
+            <Parallax glow speed={0.3} className="glow-field f1" />
+            <Parallax glow speed={-0.3} className="glow-field f4" />
             <Reveal className="section-heading">
                 <p className="eyebrow">Emergency</p>
                 <h2 id="help-title">If you need help <em className="headline-shine">right now.</em></h2>
             </Reveal>
-            <div className="page-stack">
+            <div className="page-stack workspace help-stack">
                 <EmergencyCall/>
                 <EmergencyTools onReady={() => {
                     alertPanel.current?.focus();
@@ -249,29 +277,42 @@ function PhoneAlert({ spot, contacts, name }) {
         </div>
     </motion.div>;
 }
-function Readiness({ profile, contacts, location, slow }) {
-    if (!profile || !contacts) return <section className="card readiness" aria-busy="true"><span className="skeleton-line">{slow ? 'Waking the server to check your readiness…' : 'Checking your readiness…'}</span></section>;
-    const fields = ['name', 'blood_type', 'allergies', 'medications', 'medical_conditions'].filter((k) => profile[k]).length;
+// The landing page's "How it works" steps, made live: each step shows whether it is done.
+function ReadySteps({ profile, contacts, location, slow, go }) {
+    const { scrollYProgress } = useScroll();
+    const fill = useTransform(scrollYProgress, [0.35, 0.75], ['0%', '100%']);
+    const loaded = profile && contacts;
+    const fields = loaded ? ['name', 'blood_type', 'allergies', 'medications', 'medical_conditions'].filter((k) => profile[k]).length : 0;
     const items = [
-        { done: fields >= 4, label: 'Medical ID', detail: fields + ' of 5 details filled in', href: '/profile', action: 'Fill in details' },
-        { done: contacts.length >= 2, label: 'Trusted contacts', detail: contacts.length === 1 ? '1 contact saved, 2 or more is safer' : contacts.length + ' contacts saved', href: '/contacts', action: 'Add contacts' },
-        { done: location === 'granted', label: 'Location access', detail: location === 'granted' ? 'Allowed on this device' : location === 'denied' ? 'Blocked in your browser settings' : 'Asked when you send an alert or search', href: '/hospitals', action: 'Try it now' },
+        { art: 'shield', done: fields >= 4, label: 'Save what matters', detail: loaded ? fields + ' of 5 medical ID details filled in.' : 'Your blood type, allergies, medicines and conditions.', href: '/profile', action: 'Fill in details', ok: 'Medical ID ready' },
+        { art: 'people', done: (contacts?.length || 0) >= 2, label: 'Reach your people', detail: !loaded ? 'The people who get your location when you tap SOS.' : contacts.length === 1 ? '1 contact saved. 2 or more is safer.' : contacts.length + ' trusted contacts saved.', href: '/contacts', action: 'Add contacts', ok: 'Contacts ready' },
+        { art: 'map', done: location === 'granted', label: 'Find care fast', detail: location === 'granted' ? 'Location is allowed on this device.' : location === 'denied' ? 'Location is blocked in your browser settings.' : 'Your device asks for location when you search or send an alert.', href: '/hospitals', action: 'Try it now', ok: 'Location ready' },
     ];
-    const score = Math.round((items.filter((i) => i.done).length / items.length) * 100);
-    const ring = 2 * Math.PI * 40;
-    return <section className="card readiness" aria-labelledby="ready-title">
-        <div className="ready-ring" aria-label={score + ' percent ready'}>
-            <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" className="ring-track" />
-                <motion.circle cx="50" cy="50" r="40" className="ring-fill" strokeDasharray={ring} initial={{ strokeDashoffset: ring }} animate={{ strokeDashoffset: ring * (1 - score / 100) }} transition={{ duration: 1.3, ease: [0.22, 1, 0.36, 1] }} /></svg>
-            <b><CountUp to={score} />%</b><span>ready</span>
-        </div>
-        <div className="ready-copy">
-            <h2 id="ready-title">Emergency readiness</h2>
-            <ul>{items.map((item) => <li key={item.label} className={item.done ? 'is-done' : ''}>
-                <span className="ready-mark" aria-hidden="true">{item.done ? <Icon name="check" size={14} /> : '!'}</span>
-                <span><strong>{item.label}</strong><small>{item.detail}</small></span>
-                {!item.done && <Link href={item.href} className="text-button">{item.action}</Link>}
-            </li>)}</ul>
+    const score = loaded ? Math.round((items.filter((i) => i.done).length / items.length) * 100) : 0;
+    return <section className="landing-section how-section ready-section" id="readiness" aria-labelledby="ready-title">
+        <Parallax glow speed={0.1} className="section-glow" />
+        <Parallax glow speed={0.3} className="glow-field f2" />
+        <Parallax glow speed={-0.3} className="glow-field f3" />
+        <Reveal className="section-heading">
+            <p className="eyebrow">Your readiness{loaded ? <> · <CountUp to={score} />% ready</> : ''}</p>
+            <h2 id="ready-title">Three steps, <em className="headline-shine">ready when it matters.</em></h2>
+        </Reveal>
+        {!loaded && <p className="ready-wait" role="status">{slow ? 'Waking the server to check your readiness…' : 'Checking your readiness…'}</p>}
+        <div className="how-steps">
+            <div className="how-line" aria-hidden="true"><motion.i style={{ width: fill }} /></div>
+            {items.map((item, i) => (
+                <Tilt key={item.label} className={'how-step ready-step' + (item.done ? ' is-done' : '')} standalone delay={i * 0.12} max={8}>
+                    <div className="how-top">
+                        <span className="how-num">{item.done ? <Icon name="check" size={20} /> : '0' + (i + 1)}</span>
+                        <AnimatedIcon name={item.art} size={52} className="how-art" />
+                    </div>
+                    <h3>{item.label}</h3>
+                    <p>{item.detail}</p>
+                    {loaded && (item.done
+                        ? <span className="ready-badge">{item.ok}</span>
+                        : <a className="feature-go" href={item.href} onClick={go(item.href)}>{item.action} <Icon name="northeast" size={15} /></a>)}
+                </Tilt>
+            ))}
         </div>
     </section>;
 }
