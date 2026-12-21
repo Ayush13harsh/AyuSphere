@@ -39,11 +39,6 @@ const intros = {
 const mainLinks = ["/dashboard", "/medical-id", "/contacts", "/hospitals"];
 const mobileMain = ["/dashboard", "/hospitals", "/contacts", "/medical-id"];
 
-function greeting() {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-}
-
 export default function AppLayout({ children, title }) {
   const { logout } = useAuth();
   const pathname = usePathname();
@@ -57,8 +52,6 @@ export default function AppLayout({ children, title }) {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-  const [hello, setHello] = useState("Welcome back");
-  useEffect(() => setHello(greeting()), []);
   useEffect(() => { setSheet(false); setMenu(false); }, [pathname]);
   useEffect(() => {
     if (!menu) return;
@@ -194,7 +187,7 @@ export default function AppLayout({ children, title }) {
             <Parallax glow speed={-0.2} className="glow-field f3" />
             <div className="page-hero-copy">
               <Link href="/dashboard" className="hero-label back-pill">
-                <Icon name="back" size={15} /> {hello}, back to overview
+                <Icon name="back" size={15} /> Back to overview
               </Link>
               <h1 id="page-title">
                 <span className="sr-only">{title}. </span>

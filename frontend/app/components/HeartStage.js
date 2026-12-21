@@ -162,9 +162,9 @@ export default function HeartStage({ className = "", satellites = [], center = n
           <path className="ecg-base" d={ECG} />
           <path d={ECG} />
         </svg>
-        {center && <div className="heart-center">{center}</div>}
       </div>
       <Rings layer="front" />
+      {center && <div className="heart-center">{center}</div>}
       {satellites.map((item, i) => (
         <Satellite key={item.label} item={item} index={i} total={satellites.length} clock={clock} paused={paused} setPaused={setPaused} still={reduce} />
       ))}
