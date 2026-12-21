@@ -1085,3 +1085,76 @@ html { scroll-padding-top: 5.5rem; }
   .sos-heart .sos-pump, .sos-wave, .sos-ecg, .sos-button .sos-core, .sos-beat, .heading-art { animation: none; }
   .workspace .card.is-tilt { transform: none; }
 }
+
+/* ---------- Signed-in shell, landing layout ----------
+   After sign-in the site keeps the landing page's own frame: the same top bar,
+   wide open sections with big serif headlines, the beating heart, glow fields,
+   and the landing tool cards. No side menu. */
+.app-shell { min-height: 100vh; }
+.app-links a { position: relative; }
+.app-links a > span { position: relative; z-index: 1; }
+.app-links a[aria-current="page"] { color: var(--ink); }
+.top-pill { position: absolute; inset: 0; border-radius: 999px; background: var(--panel); border: 1px solid var(--line-strong); box-shadow: 0 8px 22px -14px rgba(0, 0, 0, 0.6); }
+.more-wrap { position: relative; }
+.more-toggle { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.9rem; border-radius: 999px; border: 1px solid transparent; background: none; color: var(--muted); font-weight: 600; font-size: 0.95rem; transition: color 0.2s, background 0.2s; }
+.more-toggle:hover, .more-toggle[aria-expanded="true"] { color: var(--ink); background: var(--panel); }
+.more-toggle.is-on { color: var(--ink); background: var(--panel); border-color: var(--line-strong); }
+.more-pop { position: absolute; top: calc(100% + 12px); left: 0; z-index: 60; width: 340px; display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; padding: 0.55rem; border-radius: 22px; background: var(--panel-solid); border: 1px solid var(--line-strong); box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.75); transform-origin: 20% 0; }
+.more-pop a { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.65rem; border-radius: 15px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 0.95rem; transition: background 0.2s, transform 0.25s var(--ease); }
+.more-pop a:hover, .more-pop a[aria-current="page"] { background: var(--panel-hover); transform: translateY(-1px); }
+.pop-art { padding: 4px; border-radius: 12px; }
+.signout-pill { border: 0; cursor: pointer; }
+.app-main { min-height: 70vh; }
+.app-content { width: min(calc(100% - 2.5rem), var(--max)); margin: 0 auto; padding-bottom: 2rem; }
+.app-content.overview-content { width: 100%; }
+.overview-content > .page-stack { display: block; }
+.app-footer { margin-top: 4.5rem; }
+.app-section .feature { color: var(--ink); text-decoration: none; }
+
+/* Overview hero: the landing heart, with SOS beating at its centre. */
+.app-hero { min-height: min(88vh, 820px); }
+.app-hero h1 { font-size: clamp(2.9rem, 6.8vw, 5.6rem); }
+.app-hero .hero-description { max-width: 34rem; }
+.app-hero .avatar-row { margin: 1.2rem 0 1.4rem; }
+.app-hero .confirm-box, .app-hero .sos-notice, .app-hero .phone-alert { max-width: 34rem; }
+.app-hero:focus { outline: none; }
+.heart-center { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; }
+.heart-sos { pointer-events: auto; position: relative; width: 34%; aspect-ratio: 1; margin-top: 4%; border-radius: 50%; border: 0; display: grid; place-content: center; justify-items: center; gap: 0.15rem; color: #fff; cursor: pointer; text-shadow: 0 2px 14px rgba(90, 0, 15, 0.75); background: radial-gradient(circle, rgba(110, 0, 18, 0.42), rgba(110, 0, 18, 0.12) 55%, transparent 72%); animation: beat 1.4s cubic-bezier(0.45, 0, 0.25, 1) infinite; transform-origin: 50% 55%; transition: filter 0.3s var(--ease); }
+.heart-sos strong { font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif; font-size: clamp(1.9rem, 4.2vw, 3.2rem); font-weight: 800; letter-spacing: 0.08em; line-height: 1; }
+.heart-sos small { font-size: clamp(0.72rem, 1vw, 0.88rem); font-weight: 700; opacity: 0.92; }
+.heart-sos .sos-beat { width: clamp(28px, 3vw, 38px); height: clamp(28px, 3vw, 38px); }
+.heart-sos:hover:not(:disabled) { filter: brightness(1.15) drop-shadow(0 0 18px rgba(255, 90, 79, 0.6)); }
+.heart-sos:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.heart-sos:disabled { cursor: not-allowed; }
+.heart-sos.is-sending { animation-duration: 0.6s; }
+[data-theme="light"] .heart-sos { text-shadow: 0 2px 12px rgba(90, 0, 15, 0.8); }
+
+/* Other pages: a landing-style opening with the page's own moving picture. */
+.page-hero { position: relative; width: min(calc(100% - 2.5rem), var(--max)); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr); align-items: center; gap: 2rem; padding: clamp(2rem, 5vw, 4rem) 0 clamp(1.8rem, 3.5vw, 3rem); }
+.page-hero h1 { margin: 1.2rem 0 0.9rem; font-size: clamp(2.6rem, 6vw, 4.8rem); line-height: 1; letter-spacing: -0.02em; }
+.page-hero h1 em { background: linear-gradient(100deg, var(--accent-2) 0%, var(--accent) 55%, var(--accent-2) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 0.06em; }
+.page-hero .hero-description { color: var(--muted); font-size: 1.15rem; max-width: 36rem; }
+.back-pill { text-decoration: none; transition: color 0.2s, border-color 0.2s, transform 0.25s var(--ease); }
+.back-pill:hover { color: var(--ink); border-color: var(--accent); transform: translateX(-2px); }
+.page-hero-art { position: relative; justify-self: center; width: clamp(170px, 20vw, 250px); aspect-ratio: 1; display: grid; place-items: center; }
+.page-hero-art .hero-art { position: relative; z-index: 2; padding: 18px; border-radius: 40px; animation: work-float 6s ease-in-out infinite; }
+.page-hero-art .hero-art svg { width: clamp(88px, 10vw, 124px); height: auto; }
+.art-glow { position: absolute; inset: 10%; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 38%, transparent), transparent 70%); filter: blur(22px); animation: breathe 3.2s ease-in-out infinite alternate; }
+.art-ring { position: absolute; inset: 0; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.art-ring.r1 { transform: rotateX(68deg); animation: ring-spin 14s linear infinite; }
+.art-ring.r2 { inset: 8%; transform: rotateY(70deg); border-color: color-mix(in srgb, var(--heart) 35%, transparent); animation: ring-spin 18s linear infinite reverse; }
+.art-ring::after { content: ""; position: absolute; top: -4px; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+.art-ring.r2::after { background: var(--heart); box-shadow: 0 0 12px var(--heart); }
+@keyframes ring-spin { to { rotate: 360deg; } }
+
+@media (max-width: 1080px) { .more-pop { left: auto; right: 0; } }
+@media (max-width: 860px) {
+  .page-hero { grid-template-columns: 1fr; gap: 0.5rem; padding-top: 1.4rem; }
+  .page-hero-art { order: -1; justify-self: start; width: 140px; }
+  .page-hero-art .hero-art svg { width: 76px; }
+  .app-hero { min-height: auto; }
+  .signout-pill > span { display: none; }
+  .app-content { width: calc(100% - 1.5rem); padding-bottom: 6rem; }
+  .page-hero { width: calc(100% - 1.5rem); }
+}
+@media (prefers-reduced-motion: reduce) { .heart-sos, .page-hero-art .hero-art, .art-ring, .art-glow { animation: none; } }

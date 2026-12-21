@@ -9,7 +9,9 @@ import { fetchAPI } from '../lib/api';
 import { Icon } from '../components/CareIcon';
 import { dialablePhone } from '../lib/phone';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Stagger, Tilt } from '../components/Motion';
+import { Parallax, Reveal, Stagger, Tilt } from '../components/Motion';
+import HeartStage from '../components/HeartStage';
+import { useRouter } from 'next/navigation';
 
 const tools = [
     ['/hospitals', 'map', 'Find hospitals', 'Search a city or use your location.'],
@@ -49,6 +51,9 @@ export default function Dashboard() {
     const [fallback, setFallback] = useState(null);
     // The free server sleeps when nobody has used it for a while; say so instead of a bare "Loading".
     const [slow, setSlow] = useState(false);
+    const router = useRouter();
+    const [hello, setHello] = useState('Welcome back');
+    useEffect(() => { const h = new Date().getHours(); setHello(h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'); }, []);
     useEffect(() => {
         if (contacts !== null || contactError) { setSlow(false); return; }
         const timer = setTimeout(() => setSlow(true), 3500);
@@ -109,51 +114,116 @@ export default function Dashboard() {
         }
     }
     const tone = ['sky','coral','blue','violet','violet','amber','sky'];
-    return <AppLayout title="AyuSphere">
-        <section ref={alertPanel} tabIndex="-1" className="card sos-hero" aria-labelledby="sos-title">
-            <div className="sos-copy">
-                <p className="eyebrow"><span className="live-dot red" aria-hidden="true" /> Contact alert</p>
-                <h2 id="sos-title">Alert my contacts</h2>
-                <p>Share your current location by SMS with your saved contacts. Your device will request location access.</p>
-                {contactError && <p role="alert" className="alert alert-error">{contactError}</p>}
-                {contacts?.length > 0 && <ul className="avatar-row" aria-label="Saved contacts">{contacts.map((c, i) => <motion.li key={c._id} initial={{opacity:0, scale:.6}} animate={{opacity:1, scale:1}} transition={{delay:.1 + i*.06}}>
-                    {dialablePhone(c.phone) ? <a href={'tel:' + dialablePhone(c.phone)} title={'Call ' + c.name}><span className="avatar">{initials(c.name)}</span><span className="avatar-name">{c.name}</span><small>{c.phone}</small></a>
-                        : <span><span className="avatar">{initials(c.name)}</span><span className="avatar-name">{c.name}</span><small>{c.phone}</small></span>}
-                </motion.li>)}</ul>}
-                <AnimatePresence mode="wait">
-                {state === 'confirm' ? <motion.div key="confirm" className="confirm-box" initial={{opacity:0, y:10}} animate={{opacity:1, y:0}} exit={{opacity:0, y:-10}}>
-                    <p>Send your location now to {contacts.length} saved contact(s)? Standard messaging charges may apply.</p>
-                    <div className="care-actions"><button className="btn btn-danger" onClick={sendAlert}>Confirm and send</button><button className="btn btn-outline" onClick={() => setState('idle')}>Cancel</button></div></motion.div> :
-                    contacts?.length ? null :
-                    <motion.p key="empty" initial={{opacity:0}} animate={{opacity:1}}>{contacts === null && !contactError ? <span className="skeleton-line" role="status">{slow ? 'Waking the server. After a quiet spell this takes about 20 seconds…' : 'Loading contacts…'}</span> : <Link className="btn btn-outline" href="/contacts">Add emergency contacts <Icon name="arrow" size={16}/></Link>}</motion.p>}
-                </AnimatePresence>
-                {notice && <p role="status" className="sos-notice">{notice} <Link href="/analytics">Alert history</Link></p>}
-                {fallback && contacts?.length > 0 && <PhoneAlert spot={fallback} contacts={contacts} name={profile?.name} />}
-            </div>
-            <div className="sos-button-wrap">
-                <motion.button
-                    type="button"
-                    className={'sos-button' + (state === 'sending' ? ' is-sending' : '')}
-                    disabled={!contacts?.length || state === 'sending'}
-                    onClick={() => { if (state !== 'confirm') { setNotice(''); setState('confirm'); } }}
-                    whileHover={{ scale: 1.04 }}
-                    whileTap={{ scale: 0.94 }}
-                    aria-describedby="sos-title"
-                >
-                    <SosHeart />
-                    <span className="sos-core"><span className="sos-beat" aria-hidden="true"><Icon name="pulse" size={26} /></span><strong>{state === 'sending' ? 'Sending…' : 'SOS'}</strong><small>{state === 'sending' ? 'Please wait' : contacts === null ? 'Loading…' : contacts.length ? 'Prepare alert' : 'Add contacts first'}</small></span>
-                </motion.button>
+    const ready = contacts?.length > 0 && state !== 'sending';
+    const prepare = () => { if (state !== 'confirm' && ready) { setNotice(''); setState('confirm'); } };
+    const go = (path) => (e) => { e.preventDefault(); router.push(path); };
+    const first = (profile?.name || '').trim().split(/\s+/)[0];
+    return <AppLayout title="Care overview">
+        <section ref={alertPanel} tabIndex="-1" className="landing-hero app-hero" aria-labelledby="sos-title">
+            <Parallax glow speed={0.3} className="glow-field f1" />
+            <Parallax glow speed={-0.25} className="glow-field f3" />
+            <div className="hero-inner">
+                <div className="hero-copy">
+                    <motion.p className="hero-label" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+                        <span className="live-dot red" aria-hidden="true" /> {hello}{first ? ', ' + first : ''}
+                    </motion.p>
+                    <h1 id="sos-title">
+                        <span className="sr-only">Help is one tap away.</span>
+                        <span aria-hidden="true" className="headline">
+                            {['Help', 'is'].map((word, i) => <motion.span key={word} className="word" initial={{ opacity: 0, y: '0.6em', rotateX: -60 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} transition={{ delay: 0.15 + i * 0.12, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}>{word}</motion.span>)}
+                            <motion.em initial={{ opacity: 0, y: '0.5em' }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>one tap away.</motion.em>
+                        </span>
+                    </h1>
+                    <motion.p className="hero-description" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }}>
+                        Tap the heart to send your location by SMS to the people you saved. Your device will ask for location access first.
+                    </motion.p>
+                    {contactError && <p role="alert" className="alert alert-error">{contactError}</p>}
+                    {contacts?.length > 0 && <ul className="avatar-row" aria-label="Saved contacts">{contacts.map((c, i) => <motion.li key={c._id} initial={{opacity:0, scale:.6}} animate={{opacity:1, scale:1}} transition={{delay:.7 + i*.06}}>
+                        {dialablePhone(c.phone) ? <a href={'tel:' + dialablePhone(c.phone)} title={'Call ' + c.name}><span className="avatar">{initials(c.name)}</span><span className="avatar-name">{c.name}</span><small>{c.phone}</small></a>
+                            : <span><span className="avatar">{initials(c.name)}</span><span className="avatar-name">{c.name}</span><small>{c.phone}</small></span>}
+                    </motion.li>)}</ul>}
+                    <AnimatePresence mode="wait">
+                    {state === 'confirm' ? <motion.div key="confirm" className="confirm-box" initial={{opacity:0, y:10}} animate={{opacity:1, y:0}} exit={{opacity:0, y:-10}}>
+                        <p>Send your location now to {contacts.length} saved contact(s)? Standard messaging charges may apply.</p>
+                        <div className="care-actions"><button className="btn btn-danger" onClick={sendAlert}>Confirm and send</button><button className="btn btn-outline" onClick={() => setState('idle')}>Cancel</button></div></motion.div> :
+                        contacts?.length ? <motion.div key="actions" className="hero-actions" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+                            <button type="button" className="btn btn-glow" onClick={prepare} disabled={!ready}><Icon name="pulse" size={18} /> {state === 'sending' ? 'Sending…' : 'Send an SOS alert'}</button>
+                            <a className="btn btn-ghost" href="tel:112">Call 112 in India</a>
+                        </motion.div> :
+                        <motion.p key="empty" initial={{opacity:0}} animate={{opacity:1}}>{contacts === null && !contactError ? <span className="skeleton-line" role="status">{slow ? 'Waking the server. After a quiet spell this takes about 20 seconds…' : 'Loading your contacts…'}</span> : <Link className="btn btn-glow" href="/contacts">Add emergency contacts <Icon name="arrow" size={16}/></Link>}</motion.p>}
+                    </AnimatePresence>
+                    {notice && <p role="status" className="sos-notice">{notice} <Link href="/analytics">Alert history</Link></p>}
+                    {fallback && contacts?.length > 0 && <PhoneAlert spot={fallback} contacts={contacts} name={profile?.name} />}
+                </div>
+                <div className="hero-visual">
+                    <HeartStage
+                        satellites={[
+                            { icon: 'id', label: 'Medical ID', shape: 'hex', href: '/medical-id', onClick: go('/medical-id') },
+                            { icon: 'pin', label: 'Nearby care', shape: 'orb', href: '/hospitals', onClick: go('/hospitals') },
+                            { icon: 'people', label: 'Trusted contacts', shape: 'card', href: '/contacts', onClick: go('/contacts') },
+                        ]}
+                        center={<button
+                            type="button"
+                            className={'heart-sos' + (state === 'sending' ? ' is-sending' : '')}
+                            disabled={!ready}
+                            onClick={prepare}
+                            aria-label={state === 'sending' ? 'Sending your alert' : contacts?.length ? 'SOS: prepare a contact alert' : 'SOS: add contacts first'}
+                        >
+                            <span className="sos-beat" aria-hidden="true"><Icon name="pulse" size={24} /></span>
+                            <strong>{state === 'sending' ? '…' : 'SOS'}</strong>
+                            <small>{state === 'sending' ? 'Sending' : contacts === null ? 'Loading' : contacts.length ? 'Tap to alert' : 'Add contacts'}</small>
+                        </button>}
+                    />
+                </div>
             </div>
         </section>
-        <Readiness profile={profile} contacts={contacts} location={locationState} slow={slow} />
-        <EmergencyCall/>
-        <EmergencyTools onReady={() => {
-            alertPanel.current?.focus();
-            setNotice('Call 112 for emergency help or choose a saved contact.');
-            if (contacts?.length && !busy.current) setState('confirm');
-        }}/>
-        <h2 className="care-section-title">Your tools</h2>
-        <Stagger className="care-grid">{tools.map(([href,icon,title,detail], i) => <Tilt key={href} className={'tilt-wrap tone-' + tone[i]}><Link href={href} className="card care-tool"><AnimatedIcon name={icon} size={40} className="tool-art" /><div><strong>{title}</strong><span>{detail}</span></div><Icon name="northeast" size={15}/></Link></Tilt>)}</Stagger>
+
+        <section className="landing-section app-section" aria-labelledby="ready-title">
+            <Parallax glow speed={0.2} className="glow-field f2" />
+            <Reveal className="section-heading">
+                <p className="eyebrow">Your readiness</p>
+                <h2>Ready for the day <em className="headline-shine">it matters.</em></h2>
+            </Reveal>
+            <Readiness profile={profile} contacts={contacts} location={locationState} slow={slow} />
+        </section>
+
+        <section className="landing-section app-section tools-section" aria-labelledby="tools-title">
+            <Parallax glow speed={0.1} className="section-glow" />
+            <Parallax glow speed={0.35} className="glow-field f1" />
+            <Parallax glow speed={-0.25} className="glow-field f2" />
+            <Parallax glow speed={-0.4} className="glow-field f4" />
+            <Reveal className="section-heading">
+                <p className="eyebrow">Everything in one place</p>
+                <h2 id="tools-title">Your care tools, <em className="headline-shine">ready when you are.</em></h2>
+            </Reveal>
+            <Stagger className="feature-grid">
+                {tools.map(([href, icon, title, detail], i) => (
+                    <Tilt as="a" href={href} onClick={go(href)} className={'feature tone-' + tone[i]} key={href}>
+                        <AnimatedIcon name={icon} className="feature-art" />
+                        <h3>{title}</h3>
+                        <p>{detail}</p>
+                        <span className="feature-go">Open <Icon name="northeast" size={15} /></span>
+                    </Tilt>
+                ))}
+            </Stagger>
+        </section>
+
+        <section className="landing-section app-section" aria-labelledby="help-title">
+            <Parallax glow speed={0.25} className="glow-field f1" />
+            <Reveal className="section-heading">
+                <p className="eyebrow">Emergency</p>
+                <h2 id="help-title">If you need help <em className="headline-shine">right now.</em></h2>
+            </Reveal>
+            <div className="page-stack">
+                <EmergencyCall/>
+                <EmergencyTools onReady={() => {
+                    alertPanel.current?.focus();
+                    alertPanel.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    setNotice('Call 112 for emergency help or choose a saved contact.');
+                    if (contacts?.length && !busy.current) setState('confirm');
+                }}/>
+            </div>
+        </section>
     </AppLayout>;
 }
 function PhoneAlert({ spot, contacts, name }) {
@@ -178,22 +248,6 @@ function PhoneAlert({ spot, contacts, name }) {
             <button type="button" className="btn btn-outline" onClick={copy}>{copied ? 'Copied' : 'Copy message'}</button>
         </div>
     </motion.div>;
-}
-// The SOS button is a glossy heart that beats, with ripples in the same heart shape.
-function SosHeart() {
-    const d = 'M50 89C22 68 4 51 4 30 4 15 15 5 28.5 5 37.5 5 45 10 50 18 55 10 62.5 5 71.5 5 85 5 96 15 96 30 96 51 78 68 50 89Z';
-    return <svg className="sos-heart" viewBox="0 0 100 94" aria-hidden="true">
-        <defs>
-            <radialGradient id="sos-fill" cx="34%" cy="26%" r="85%"><stop offset="0" stopColor="#ffb3a7" /><stop offset=".42" stopColor="#ff4b3e" /><stop offset="1" stopColor="#a5102a" /></radialGradient>
-            <linearGradient id="sos-gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".55" /><stop offset=".55" stopColor="#fff" stopOpacity="0" /></linearGradient>
-        </defs>
-        <path className="sos-wave" d={d} /><path className="sos-wave w2" d={d} /><path className="sos-wave w3" d={d} />
-        <g className="sos-pump">
-            <path d={d} fill="url(#sos-fill)" />
-            <path d="M18 24c4-10 14-13 22-9" fill="none" stroke="url(#sos-gloss)" strokeWidth="7" strokeLinecap="round" />
-            <path className="sos-ecg" d="M27 73h12l3-6 4 11 4-15 4 12 3-2h16" fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </g>
-    </svg>;
 }
 function Readiness({ profile, contacts, location, slow }) {
     if (!profile || !contacts) return <section className="card readiness" aria-busy="true"><span className="skeleton-line">{slow ? 'Waking the server to check your readiness…' : 'Checking your readiness…'}</span></section>;
