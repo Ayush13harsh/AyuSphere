@@ -117,7 +117,7 @@ function Satellite({ item, index, total, clock, paused, setPaused, still }) {
   );
 }
 
-export default function HeartStage({ className = "", satellites = [] }) {
+export default function HeartStage({ className = "", satellites = [], center = null }) {
   const ref = useRef(null);
   const reduce = useReducedMotion();
   const [paused, setPaused] = useState(false);
@@ -162,6 +162,7 @@ export default function HeartStage({ className = "", satellites = [] }) {
           <path className="ecg-base" d={ECG} />
           <path d={ECG} />
         </svg>
+        {center && <div className="heart-center">{center}</div>}
       </div>
       <Rings layer="front" />
       {satellites.map((item, i) => (
