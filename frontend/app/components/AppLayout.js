@@ -111,10 +111,9 @@ export default function AppLayout({ children, title }) {
   const current = pages.find(([p]) => p === pathname);
   const intro = intros[pathname];
   return (
-    <div className="workspace app-shell">
+    <div className="public-site app-shell">
       <ScrollProgress />
       <ScrollAtmosphere />
-      <div className="work-glow" aria-hidden="true" />
       <a className="skip-link" href="#workspace-main">
         Skip to content
       </a>
@@ -183,15 +182,28 @@ export default function AppLayout({ children, title }) {
       >
         {!overview && (
           <section className="page-hero" aria-labelledby="page-title">
-            <Parallax glow speed={0.25} className="glow-field f1" />
-            <Parallax glow speed={-0.2} className="glow-field f3" />
+            <Parallax glow speed={0.1} className="section-glow" />
+            <Parallax glow speed={0.35} className="glow-field f1" />
+            <Parallax glow speed={-0.25} className="glow-field f2" />
+            <Parallax glow speed={0.2} className="glow-field f3" />
             <div className="page-hero-copy">
               <Link href="/dashboard" className="hero-label back-pill">
                 <Icon name="back" size={15} /> Back to overview
               </Link>
               <h1 id="page-title">
                 <span className="sr-only">{title}. </span>
-                <span aria-hidden="true">{intro ? intro[1] : title} {intro && <em>{intro[2]}</em>}</span>
+                <span aria-hidden="true" className="headline">
+                  {(intro ? intro[1] : title).split(" ").map((word, i) => (
+                    <motion.span key={pathname + word + i} className="word" initial={{ opacity: 0, y: "0.6em", rotateX: -60 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} transition={{ delay: 0.1 + i * 0.1, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}>
+                      {word}
+                    </motion.span>
+                  ))}
+                  {intro && (
+                    <motion.em className="headline-shine" initial={{ opacity: 0, y: "0.5em" }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
+                      {intro[2]}
+                    </motion.em>
+                  )}
+                </span>
               </h1>
               {intro && <p className="hero-description">{intro[3]}</p>}
             </div>
@@ -203,7 +215,7 @@ export default function AppLayout({ children, title }) {
             )}
           </section>
         )}
-        <div className={overview ? "app-content overview-content" : "app-content"}>
+        <div className={overview ? "app-content overview-content" : "app-content workspace"}>
           <div className="page-stack">{children}</div>
         </div>
         <footer className="site-footer app-footer">
