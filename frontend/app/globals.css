@@ -1153,6 +1153,7 @@ html { scroll-padding-top: 5.5rem; }
   .page-hero-art { order: -1; justify-self: start; width: 140px; }
   .page-hero-art .hero-art svg { width: 76px; }
   .app-hero { min-height: auto; }
+  .app-hero .hero-visual { max-width: 430px; width: 100%; }
   .signout-pill > span { display: none; }
   .app-content { width: calc(100% - 1.5rem); padding-bottom: 6rem; }
   .page-hero { width: calc(100% - 1.5rem); }
