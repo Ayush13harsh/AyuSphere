@@ -1128,6 +1128,8 @@ html { scroll-padding-top: 5.5rem; }
 .sos-wave { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; border: 2px solid rgba(255, 120, 120, 0.9); box-shadow: 0 0 24px rgba(255, 60, 80, 0.6); animation: sos-wave 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
 .sos-wave::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(255, 160, 140, 0.7); animation: sos-wave 0.9s 0.18s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
 @keyframes sos-wave { from { transform: scale(0.9); opacity: 1; } to { transform: scale(2.3); opacity: 0; } }
+/* Around SOS the wide card label wraps to two lines, so the card stays narrow and clear of the button. */
+.is-guarding .sat-card .sat-label { max-width: 5.6em; text-align: left; }
 /* Guarding satellites (around SOS) also float a little, each at its own pace. */
 .heart-stage .satellite .sat-body { animation: sat-float 6.5s ease-in-out infinite; }
 .heart-stage .satellite:nth-of-type(2n) .sat-body { animation-duration: 7.4s; animation-delay: -2s; }
