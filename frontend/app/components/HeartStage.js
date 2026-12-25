@@ -95,9 +95,13 @@ function Satellite({ item, index, total, clock, paused, setPaused, still, clearC
     const sw = stage ? stage.clientWidth : 0;
     let left = p.x + "%";
     if (sw) {
-      const half = (el.offsetWidth * 1.08) / 2 + 6;
-      const px = Math.max(half, Math.min(sw - half, (p.x / 100) * sw));
-      left = px + "px";
+      // Squeeze the orbit sideways just enough (instead of pinning at the edge),
+      // so satellites keep their spacing and never stack up on one side.
+      const half = Math.min(sw / 2, (el.offsetWidth * 1.08) / 2 + 6);
+      const reach = (ORBIT.rx / 100) * sw; // furthest a centre goes from the middle
+      const room = sw / 2 - half; // furthest it may go and stay fully on screen
+      const squeeze = Math.min(1, room / Math.max(1, reach));
+      left = sw / 2 + ((p.x / 100) * sw - sw / 2) * squeeze + "px";
     }
     el.style.left = left;
     el.style.top = p.y + "%";
