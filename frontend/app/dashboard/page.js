@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import AnimatedIcon from '../components/AnimatedIcon';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import AppLayout from '../components/AppLayout';
 import EmergencyTools from '../components/EmergencyTools';
 import EmergencyCall from '../components/EmergencyCall';
@@ -128,15 +128,18 @@ export default function Dashboard() {
     const [pulse, setPulse] = useState(0);
     const prepare = () => { if (state !== 'confirm' && ready) { setNotice(''); setState('confirm'); setPulse((n) => n + 1); } };
     // Tapping SOS in the heart opens the confirm step in the text column, which on a phone
-    // sits below the heart, so bring it into view and put the keyboard focus on it.
-    useEffect(() => {
-        if (state !== 'confirm') return;
-        const box = confirmRef.current;
-        if (!box) return;
-        const r = box.getBoundingClientRect();
-        if (r.top < 70 || r.bottom > window.innerHeight - 110) box.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
-        box.querySelector('button')?.focus({ preventScroll: true });
-    }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
+    // sits below the heart, so bring it into view once it appears and focus its first button.
+    // A stable callback, so it runs once when the box appears and not on every render.
+    const showConfirm = useCallback((node) => {
+        confirmRef.current = node;
+        if (!node) return;
+        requestAnimationFrame(() => {
+            const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const r = node.getBoundingClientRect();
+            if (r.top < 70 || r.bottom > window.innerHeight - 110) node.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+            node.querySelector('button')?.focus({ preventScroll: true });
+        });
+    }, []);
     const go = (path) => (e) => { e.preventDefault(); router.push(path); };
     const first = (profile?.name || '').trim().split(/\s+/)[0];
     const reduce = useReducedMotion();
@@ -165,8 +168,8 @@ export default function Dashboard() {
                     </motion.p>
                     {contactError && <p role="alert" className="alert alert-error">{contactError}</p>}
                     <AnimatePresence mode="wait">
-                    {state === 'confirm' ? <motion.div key="confirm" ref={confirmRef} className="confirm-box" initial={{opacity:0, y:10, scale:0.98}} animate={{opacity:1, y:0, scale:1}} exit={{opacity:0, y:-10}}>
-                        <p>Send your location now to {contacts.length} saved contact(s)? Standard messaging charges may apply.</p>
+                    {state === 'confirm' ? <motion.div key="confirm" ref={showConfirm} className="confirm-box" initial={{opacity:0, y:10, scale:0.98}} animate={{opacity:1, y:0, scale:1}} exit={{opacity:0, y:-10}}>
+                        <p>Send your location to {contacts.length === 1 ? 'your 1 saved contact' : `your ${contacts.length} saved contacts`} now? Normal text message charges may apply.</p>
                         <div className="care-actions"><button className="btn btn-danger" onClick={sendAlert}>Confirm and send</button><button className="btn btn-outline" onClick={() => setState('idle')}>Cancel</button></div></motion.div> :
                         contacts?.length ? <motion.div key="actions" className="hero-actions" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.85 }}>
                             <button type="button" className="btn btn-glow" onClick={prepare} disabled={!ready}>{state === 'sending' ? 'Sending…' : 'Send an SOS alert'} <Icon name="arrow" size={18} /></button>

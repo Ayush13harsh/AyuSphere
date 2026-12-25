@@ -77,7 +77,7 @@ const FADE = 0.14;
 // upper left, lower left) on a slightly taller orbit, and the three rock
 // together along it, slowly, like one ring breathing. They never cross the
 // front of the heart, never meet each other and never cover SOS.
-const GUARD = { homes: [-0.42, Math.PI + 0.42, Math.PI - 0.62], ry: 24, sway: 0.26, period: 13 };
+const GUARD = { homes: [-0.42, Math.PI + 0.42, Math.PI - 0.45], ry: 24, sway: 0.2, period: 13 };
 
 function Satellite({ item, index, total, clock, paused, setPaused, still, clearCenter }) {
   const ref = useRef(null);
