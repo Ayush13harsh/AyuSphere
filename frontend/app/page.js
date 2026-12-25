@@ -289,7 +289,7 @@ function HomeContent() {
                   Create a free account
                 </a>
               </motion.div>
-              <motion.a href="tel:112" className="hero-sos" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.05 }}>
+              <motion.a href="tel:112" className="hero-sos" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }}>
                 <span className="sos-ring" aria-hidden="true"><Icon name="call" size={16} /></span>
                 <span>
                   <strong>Emergency? Call 112</strong>
