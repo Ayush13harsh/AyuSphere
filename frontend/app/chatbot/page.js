@@ -73,7 +73,7 @@ export default function CareChat() {
                 <div role="log" aria-live="polite" aria-label="Conversation" className="chat-log">
                     <div className="chat-row assistant">
                         <span className="chat-avatar sm" aria-hidden="true"><i /></span>
-                        <div className="chat-bubble assistant"><p>Hi, I can help you find a hospital or department, read a blood pressure or BMI number, or get around your workspace. For personal medical advice, a clinician is the right person to ask.</p></div>
+                        <div className="chat-bubble assistant"><p>Hi, I can help you find a hospital or department, read a blood pressure or BMI number, or get around your workspace. For advice about your own health, please ask a doctor.</p></div>
                     </div>
                     <AnimatePresence initial={false}>
                     {messages.map((item, i) => <motion.div key={i} className={'chat-row ' + item.role} initial={{ opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.3 }}>
@@ -104,7 +104,7 @@ export default function CareChat() {
                 <button className="chat-send" disabled={busy || !message.trim()} aria-label="Send message"><Icon name="arrow" size={20} /></button>
             </form>
             {googleEnabled && <details className="chat-google"><summary>Optional Google Gemini topic matching</summary>
-                <p>For a general app question, you can send just this message to Google to help match its topic. Leave out names, medical details and other private information. Google may retain or review submitted text under its terms. Your history and profile stay with AyuSphere. <a href="https://ai.google.dev/gemini-api/terms" rel="noreferrer" target="_blank">Google’s API terms</a></p>
+                <p>For a general question about the app, you can send just this message to Google for a better answer. Leave out names and health details. Google may keep what you send. Your profile and past messages stay with AyuSphere. <a href="https://ai.google.dev/gemini-api/terms" rel="noreferrer" target="_blank">Google’s API terms</a></p>
                 <label><input type="checkbox" checked={share} disabled={busy} onChange={e => setShare(e.target.checked)}/> I am 18 or older and allow Google to process this message</label>
             </details>}
         </section>

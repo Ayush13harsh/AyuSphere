@@ -34,8 +34,8 @@ export default function Assessment() {
         try {await navigator.clipboard.writeText(notes);setMessage('Notes copied.');}
         catch {setMessage('Select and copy the notes manually.');}
     }
-    return <AppLayout title="Risk assessment"><EmergencyCall/>
-        <section className="card care-flow"><h2>Review your measurements</h2><p>Use your own readings to look up adult blood pressure ranges and BMI. A clinician can assess your personal risk. If you feel seriously unwell, seek help now.</p>
+    return <AppLayout title="BP and BMI check"><EmergencyCall/>
+        <section className="card care-flow"><h2>Check your numbers</h2><p>Enter your blood pressure, height and weight to see what the numbers mean for adults. Your doctor can tell you what they mean for you. If you feel seriously unwell, seek help now.</p>
         <form className="care-flow" onSubmit={assess} onChange={()=>setResult(null)}>
             {inputs.map(([name,label,min,max,step])=><div className="form-group" key={name}><label htmlFor={'vital-'+name}>{label}</label><input name={name} id={'vital-'+name} className="form-control" type="number" min={min} max={max} step={step}/></div>)}
             <label htmlFor="pregnancy">Pregnant or gave birth in the past year?</label><select id="pregnancy" name="pregnancy" className="form-control"><option value="unspecified">Prefer not to say</option><option value="no">No / not applicable</option><option value="pregnant-or-postpartum">Yes</option></select>
@@ -52,7 +52,7 @@ export default function Assessment() {
             {!result.urgent && <Link href="/hospitals" className="btn btn-outline">Find care</Link>}
         </section>}
         <section className="card care-flow"><h2>Reference sources</h2><p><a href="https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings" rel="noreferrer" target="_blank">American Heart Association blood pressure ranges</a> · <a href="https://www.cdc.gov/bmi/adult-calculator/bmi-categories.html" rel="noreferrer" target="_blank">CDC adult BMI</a> · <a href="https://www.cdc.gov/hearher/maternal-warning-signs/index.html" rel="noreferrer" target="_blank">CDC maternal warning signs</a> · <a href="https://www.cdc.gov/high-blood-pressure/about/high-blood-pressure-during-pregnancy.html" rel="noreferrer" target="_blank">CDC blood pressure in pregnancy</a></p></section>
-        <section className="card care-flow"><h2>Visit notes</h2><p>Record questions for your clinician here. These notes clear when you leave this page.</p>
+        <section className="card care-flow"><h2>Notes for your doctor</h2><p>Write down questions to ask at your visit. These notes are not saved and clear when you leave this page.</p>
             <label htmlFor="visit-notes">My notes</label><textarea id="visit-notes" className="form-control" rows={5} value={notes} onChange={e=>{setNotes(e.target.value);setMessage('');}}/>
             <button className="btn btn-outline" disabled={!notes.trim()} onClick={copy}>Copy my notes</button><p role="status">{message}</p></section></AppLayout>;
 }

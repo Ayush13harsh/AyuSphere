@@ -9,6 +9,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -40,8 +42,14 @@ import java.util.UUID;
 
 public final class MainActivity extends Activity {
     private static final int LOCATION_REQUEST = 31;
+    // Colours from the website's warm dark theme.
     private static final int NAVY = Color.rgb(16, 13, 12);
-    private static final int PAPER = Color.rgb(250, 246, 242);
+    private static final int SURFACE = Color.rgb(28, 22, 21);
+    private static final int LINE = Color.argb(46, 255, 241, 232);
+    private static final int INK = Color.rgb(241, 236, 231);
+    private static final int MUTED = Color.rgb(196, 186, 178);
+    private static final int CRIMSON = Color.rgb(225, 29, 72);
+    private static final int PEACH = Color.rgb(237, 181, 155);
     private WebView web;
     private ScrollView phonePanel;
     private LinearLayout contacts;
@@ -73,10 +81,12 @@ public final class MainActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(12), dp(2), dp(8), dp(2));
-        TextView title = text("AyuSphere", 20);
-        title.setTextColor(Color.WHITE);
+        bar.setPadding(dp(16), dp(8), dp(12), dp(8));
+        TextView title = text("AyuSphere", 21);
+        title.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
+        title.setPadding(0, 0, 0, 0);
         bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        tab = button("Phone & contacts", v -> displayContacts(!showingContacts));
+        tab = pill("Phone & contacts", false, v -> displayContacts(!showingContacts));
         bar.addView(tab);
         shell.addView(bar);
         content = new FrameLayout(this);
@@ -173,11 +183,11 @@ public final class MainActivity extends Activity {
     private void showNotice() {
         clearNotice();
         LinearLayout box = paddedColumn();
-        box.setBackgroundColor(PAPER);
-        box.addView(text("AyuSphere could not connect", 23));
-        box.addView(text("Check your internet connection and try again. Phone shortcuts and saved contacts are available on this device.", 16));
-        box.addView(button("Try again", v -> web.loadUrl(Routes.ORIGIN + "/")));
-        box.addView(button("Open phone & contacts", v -> displayContacts(true)));
+        box.setBackgroundColor(NAVY);
+        box.addView(heading("AyuSphere could not connect"));
+        box.addView(muted("Check your internet connection and try again. Phone shortcuts and saved contacts are available on this device.", 16));
+        box.addView(pill("Try again", true, v -> web.loadUrl(Routes.ORIGIN + "/")));
+        box.addView(pill("Open phone & contacts", false, v -> displayContacts(true)));
         networkNotice = box;
         content.addView(box, new FrameLayout.LayoutParams(-1, -1));
         if (showingContacts) box.setVisibility(View.GONE);
@@ -189,15 +199,19 @@ public final class MainActivity extends Activity {
 
     private void setupPhonePanel() {
         phonePanel = new ScrollView(this);
-        phonePanel.setBackgroundColor(PAPER);
+        phonePanel.setBackgroundColor(NAVY);
         LinearLayout panel = paddedColumn();
         phonePanel.addView(panel);
-        panel.addView(text("Phone & contacts", 26));
-        panel.addView(text("In India, dial 112 for emergency assistance. Outside India, use your local emergency number. Confirm the call in your phone app.", 16));
-        panel.addView(button("Open dialer for India 112", v -> dial("112")));
-        panel.addView(text("Saved on this device", 21));
-        panel.addView(text("These shortcuts work without internet. They are separate from contacts in your AyuSphere account.", 15));
-        panel.addView(button("Add a phone shortcut", v -> editContact(null, "", "")));
+        panel.addView(heading("Phone & contacts"));
+        panel.addView(muted("In India, dial 112 for emergency assistance. Outside India, use your local emergency number. Confirm the call in your phone app.", 16));
+        panel.addView(pill("Call 112 · India", true, v -> dial("112")));
+        panel.addView(pill("Ambulance 108 where available", false, v -> dial("108")));
+        TextView saved = heading("Saved on this device");
+        saved.setTextSize(21);
+        saved.setPadding(0, dp(22), 0, dp(4));
+        panel.addView(saved);
+        panel.addView(muted("These shortcuts work without internet. They are separate from contacts in your AyuSphere account.", 15));
+        panel.addView(pill("Add a phone shortcut", false, v -> editContact(null, "", "")));
         contacts = column();
         panel.addView(contacts);
         content.addView(phonePanel);
@@ -220,18 +234,28 @@ public final class MainActivity extends Activity {
         for (String id : ids) {
             String[] pair = entries.get(id).toString().split("\n", 2);
             if (pair.length != 2) continue;
-            contacts.addView(text(pair[0] + " · " + pair[1], 17));
+            LinearLayout card = column();
+            card.setPadding(dp(16), dp(12), dp(16), dp(10));
+            card.setBackground(rounded(SURFACE, LINE, 18));
+            LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-1, -2);
+            gap.topMargin = dp(10);
+            TextView who = text(pair[0], 18);
+            who.setTypeface(Typeface.DEFAULT_BOLD);
+            who.setPadding(0, 0, 0, 0);
+            card.addView(who);
+            card.addView(muted(pair[1], 15));
             LinearLayout row = new LinearLayout(this);
-            row.addView(button("Dial", v -> dial(pair[1])));
-            row.addView(button("Edit", v -> editContact(id, pair[0], pair[1])));
-            row.addView(button("Remove", v -> new AlertDialog.Builder(this).setTitle("Remove " + pair[0] + "?")
+            row.addView(pill("Dial", true, v -> dial(pair[1])));
+            row.addView(pill("Edit", false, v -> editContact(id, pair[0], pair[1])));
+            row.addView(pill("Remove", false, v -> new AlertDialog.Builder(this).setTitle("Remove " + pair[0] + "?")
                     .setNegativeButton("Cancel", null).setPositiveButton("Remove", (d,w) -> {
                         numbers.edit().remove(id).apply(); renderContacts();
                     }).show()));
-            contacts.addView(row);
+            card.addView(row);
+            contacts.addView(card, gap);
         }
-        if (ids.isEmpty()) contacts.addView(text("No offline phone shortcuts yet.", 15));
-        else contacts.addView(button("Clear all offline shortcuts", v -> new AlertDialog.Builder(this)
+        if (ids.isEmpty()) contacts.addView(muted("No offline phone shortcuts yet.", 15));
+        else contacts.addView(pill("Clear all offline shortcuts", false, v -> new AlertDialog.Builder(this)
                 .setTitle("Clear all offline phone shortcuts?").setNegativeButton("Cancel", null)
                 .setPositiveButton("Clear", (d,w) -> { numbers.edit().clear().apply(); renderContacts(); }).show()));
     }
@@ -309,11 +333,37 @@ public final class MainActivity extends Activity {
         LinearLayout layout = column(); layout.setPadding(dp(18), dp(16), dp(18), dp(16)); return layout;
     }
     private TextView text(String label, int size) {
-        TextView view = new TextView(this); view.setText(label); view.setTextSize(size); view.setTextColor(NAVY);
-        view.setPadding(0, dp(4), 0, dp(8)); return view;
+        TextView view = new TextView(this); view.setText(label); view.setTextSize(size); view.setTextColor(INK);
+        view.setLineSpacing(0, 1.2f); view.setPadding(0, dp(4), 0, dp(8)); return view;
     }
-    private Button button(String label, View.OnClickListener click) {
-        Button button = new Button(this); button.setAllCaps(false); button.setText(label);
+    private TextView heading(String label) {
+        TextView view = text(label, 27);
+        view.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
+        view.setLineSpacing(0, 1.05f);
+        return view;
+    }
+    private TextView muted(String label, int size) {
+        TextView view = text(label, size); view.setTextColor(MUTED); return view;
+    }
+    private GradientDrawable rounded(int fill, int stroke, int radius) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(fill); shape.setCornerRadius(dp(radius));
+        if (stroke != 0) shape.setStroke(dp(1), stroke);
+        return shape;
+    }
+    // Rounded pill buttons: crimson for the main action, quiet outline for the rest.
+    private Button pill(String label, boolean primary, View.OnClickListener click) {
+        Button button = new Button(this);
+        button.setAllCaps(false); button.setText(label); button.setTextSize(16);
+        button.setTypeface(Typeface.DEFAULT_BOLD);
+        button.setTextColor(primary ? Color.WHITE : INK);
+        button.setBackground(rounded(primary ? CRIMSON : SURFACE, primary ? 0 : LINE, 999));
+        button.setStateListAnimator(null);
+        button.setMinHeight(dp(48)); button.setMinimumHeight(dp(48));
+        button.setPadding(dp(18), 0, dp(18), 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.setMargins(0, dp(6), dp(8), dp(6));
+        button.setLayoutParams(lp);
         button.setOnClickListener(click); return button;
     }
 }

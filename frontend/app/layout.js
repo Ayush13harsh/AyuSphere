@@ -3,10 +3,17 @@ import InstallSupport from "./components/InstallSupport";
 import { MotionRoot } from "./components/Motion";
 import { AuthProvider } from "./contexts/AuthContext";
 
+const description = "Your medical ID, the people you trust and a live map to nearby care, in one calm place on your phone and the web.";
+
 export const metadata = {
+  metadataBase: new URL("https://ayusphere.vercel.app"),
   title: "AyuSphere | Personal health workspace",
-  description:
-    "Find hospitals, manage personal medical information, and share location alerts with saved contacts.",
+  description,
+  applicationName: "AyuSphere",
+  appleWebApp: { capable: true, title: "AyuSphere", statusBarStyle: "black" },
+  formatDetection: { telephone: false },
+  openGraph: { type: "website", siteName: "AyuSphere", title: "AyuSphere | Care starts before the call", description, url: "/", locale: "en_IN" },
+  twitter: { card: "summary_large_image", title: "AyuSphere | Care starts before the call", description },
 };
 
 export const viewport = {

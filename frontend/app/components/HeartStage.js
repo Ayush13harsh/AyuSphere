@@ -69,27 +69,44 @@ function place(angle) {
 // back-right, with a quick fade so the jump is soft. SKIP is the half-width of
 // that stretch in radians, either side of the point directly behind.
 const SKIP = 0.85;
-const RUN = Math.PI * 2 - SKIP * 2;
+const FULL_RUN = Math.PI * 2 - SKIP * 2;
 const START = (Math.PI * 3) / 2 + SKIP;
 const FADE = 0.14;
+// With a button in the middle of the heart (SOS), the stretch straight in
+// front of it is skipped too, so nothing ever crosses or covers that button.
+const FRONT = 0.62;
+const FRONT_AT = Math.PI - FRONT - SKIP; // phase where the front stretch begins
 
-function Satellite({ item, index, total, clock, paused, setPaused, still }) {
+function Satellite({ item, index, total, clock, paused, setPaused, still, clearCenter }) {
   const ref = useRef(null);
+  const RUN = clearCenter ? FULL_RUN - FRONT * 2 : FULL_RUN;
   const offset = (index / total) * RUN;
   const apply = (phase) => {
     const el = ref.current;
     if (!el) return;
     const ph = ((phase % RUN) + RUN) % RUN;
-    const p = place(START + ph);
-    const fade = Math.min(1, ph / FADE, (RUN - ph) / FADE);
-    el.style.left = p.x + "%";
+    const jumped = clearCenter && ph >= FRONT_AT;
+    const p = place(START + ph + (jumped ? FRONT * 2 : 0));
+    let fade = Math.min(1, ph / FADE, (RUN - ph) / FADE);
+    if (clearCenter) fade = Math.min(fade, Math.abs(ph - FRONT_AT) / FADE);
+    // Keep the whole satellite on screen: on a narrow phone the far ends of
+    // the orbit would otherwise push the wider shapes past the edge.
+    const stage = el.parentElement;
+    const sw = stage ? stage.clientWidth : 0;
+    let left = p.x + "%";
+    if (sw) {
+      const half = (el.offsetWidth * 1.08) / 2 + 6;
+      const px = Math.max(half, Math.min(sw - half, (p.x / 100) * sw));
+      left = px + "px";
+    }
+    el.style.left = left;
     el.style.top = p.y + "%";
     el.style.setProperty("--depth", p.depth.toFixed(3));
     el.style.setProperty("--fade", fade.toFixed(3));
     el.style.zIndex = p.front ? "6" : "2";
   };
   useEffect(() => {
-    apply(still ? [0.5, 1.9, 3.4][index % 3] : offset);
+    apply(still ? (clearCenter ? [0.3, 1.25, 2.6] : [0.5, 1.9, 3.4])[index % 3] : offset);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [still]);
   useAnimationFrame(() => {
@@ -166,7 +183,7 @@ export default function HeartStage({ className = "", satellites = [], center = n
       <Rings layer="front" />
       {center && <div className="heart-center">{center}</div>}
       {satellites.map((item, i) => (
-        <Satellite key={item.label} item={item} index={i} total={satellites.length} clock={clock} paused={paused} setPaused={setPaused} still={reduce} />
+        <Satellite key={item.label} item={item} index={i} total={satellites.length} clock={clock} paused={paused} setPaused={setPaused} still={reduce} clearCenter={Boolean(center)} />
       ))}
     </div>
   );

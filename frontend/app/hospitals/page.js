@@ -124,11 +124,11 @@ export default function Hospitals() {
     }
 
     const matches = hospitals?.filter((h) => h.specialty_match).length || 0;
-    return <AppLayout title="Hospital directory">
+    return <AppLayout title="Hospital map">
         <section className="card care-flow finder">
             <div>
-                <h2>Find care near you</h2>
-                <p className="muted">Search a city, area or postal code, or use your location. Contact the facility to confirm its services.</p>
+                <h2>Search the directory</h2>
+                <p className="muted">Type a city, area or postal code. Call before you go to check they offer the care you need.</p>
             </div>
             <form className="finder-form" role="search" onSubmit={(e) => { e.preventDefault(); searchTyped(); }}>
                 <div className="finder-field">
@@ -159,7 +159,7 @@ export default function Hospitals() {
                 {departments.map(([value, label]) => <button type="button" key={label} aria-pressed={specialty.toLowerCase() === value.toLowerCase()}
                     className={'chip' + (specialty.toLowerCase() === value.toLowerCase() ? ' is-on' : '')} onClick={() => pickDepartment(value)}>{label}</button>)}
             </div>
-            <small className="muted">Place names are looked up through AyuSphere. Your device location is shared with the directory only when you choose Use my location.</small>
+            <small className="muted">Your location is only used when you tap Use my location.</small>
             {error && <div role="alert" className="alert alert-error finder-error">
                 <span>{error}</span>
                 {pending.current && !loading && <button type="button" className="btn btn-outline btn-sm" onClick={() => run(pending.current.place, pending.current.dept)}>Try again</button>}
@@ -180,7 +180,7 @@ export default function Hospitals() {
                         : <LeafletMap userLocation={center} hospitals={hospitals} active={active} onSelect={(i) => select(i, true)} />}
                 </div>
                 <div className="hospital-list" ref={listRef}>
-                    {!loading && hospitals?.length === 0 && <div className="empty-state"><span className="tool-glyph"><Icon name="map" /></span><p>No facilities were listed within 15 km. Try a nearby city or another department.</p></div>}
+                    {!loading && hospitals?.length === 0 && <div className="empty-state"><span className="tool-glyph"><Icon name="map" /></span><p>No hospitals or clinics found within 15 km. Try a nearby city or another department.</p></div>}
                     {!loading && hospitals?.length > 0 && <ol className="hospital-results">{hospitals.map((h, i) => <motion.li key={h.place_id || i} data-index={i}
                         className={active === i ? 'is-active' : ''} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.04 }}>
                         <button type="button" className="hospital-pick" onClick={() => select(i)} aria-label={'Show ' + h.name + ' on the map'}>
