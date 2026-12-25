@@ -36,9 +36,11 @@ export const stagger = {
   show: { transition: { staggerChildren: 0.09, delayChildren: 0.05 } },
 };
 // Cards rise out of the page and swing up into place.
+// Only transform and opacity move, which phones animate smoothly; the earlier
+// blur filter made scrolling stutter on slower phones.
 export const rise = {
-  hidden: { opacity: 0, y: 70, rotateX: 22, scale: 0.94, filter: "brightness(0.35) blur(6px)" },
-  show: { opacity: 1, y: 0, rotateX: 0, scale: 1, filter: "brightness(1) blur(0px)", transition: { duration: 1.1, ease }, transitionEnd: { filter: "none" } },
+  hidden: { opacity: 0, y: 56, rotateX: 18, scale: 0.95 },
+  show: { opacity: 1, y: 0, rotateX: 0, scale: 1, transition: { type: "spring", stiffness: 70, damping: 16, mass: 0.9 } },
 };
 
 export function Stagger({ as = "div", children, className, ...rest }) {

@@ -54,10 +54,10 @@ function Rings({ layer }) {
   );
 }
 
-function place(angle) {
+function place(angle, ry = ORBIT.ry) {
   const t = (ORBIT.tilt * Math.PI) / 180;
   const ex = Math.cos(angle) * ORBIT.rx;
-  const ey = Math.sin(angle) * ORBIT.ry;
+  const ey = Math.sin(angle) * ry;
   const x = 50 + ex * Math.cos(t) - ey * Math.sin(t);
   const y = 50 + ex * Math.sin(t) + ey * Math.cos(t);
   const depth = (Math.sin(angle) + 1) / 2; // 0 = far side, 1 = near side
@@ -72,23 +72,31 @@ const SKIP = 0.85;
 const FULL_RUN = Math.PI * 2 - SKIP * 2;
 const START = (Math.PI * 3) / 2 + SKIP;
 const FADE = 0.14;
-// With a button in the middle of the heart (SOS), the stretch straight in
-// front of it is skipped too, so nothing ever crosses or covers that button.
-const FRONT = 0.62;
-const FRONT_AT = Math.PI - FRONT - SKIP; // phase where the front stretch begins
+// With a button in the middle of the heart (SOS), the satellites guard it
+// instead of circling: each keeps its own place around the heart (upper right,
+// upper left, lower left) on a slightly taller orbit, and the three rock
+// together along it, slowly, like one ring breathing. They never cross the
+// front of the heart, never meet each other and never cover SOS.
+const GUARD = { homes: [-0.42, Math.PI + 0.42, Math.PI - 0.62], ry: 24, sway: 0.26, period: 13 };
 
 function Satellite({ item, index, total, clock, paused, setPaused, still, clearCenter }) {
   const ref = useRef(null);
-  const RUN = clearCenter ? FULL_RUN - FRONT * 2 : FULL_RUN;
+  const RUN = FULL_RUN;
   const offset = (index / total) * RUN;
   const apply = (phase) => {
     const el = ref.current;
     if (!el) return;
     const ph = ((phase % RUN) + RUN) % RUN;
-    const jumped = clearCenter && ph >= FRONT_AT;
-    const p = place(START + ph + (jumped ? FRONT * 2 : 0));
-    let fade = Math.min(1, ph / FADE, (RUN - ph) / FADE);
-    if (clearCenter) fade = Math.min(fade, Math.abs(ph - FRONT_AT) / FADE);
+    let p;
+    let fade = 1;
+    if (clearCenter) {
+      // phase here is the shared clock; one gentle swing every GUARD.period seconds.
+      const swing = Math.sin((phase * ORBIT.period) / GUARD.period) * GUARD.sway;
+      p = place(GUARD.homes[index % GUARD.homes.length] + swing, GUARD.ry);
+    } else {
+      p = place(START + ph);
+      fade = Math.min(1, ph / FADE, (RUN - ph) / FADE);
+    }
     // Keep the whole satellite on screen: on a narrow phone the far ends of
     // the orbit would otherwise push the wider shapes past the edge.
     const stage = el.parentElement;
@@ -110,12 +118,12 @@ function Satellite({ item, index, total, clock, paused, setPaused, still, clearC
     el.style.zIndex = p.front ? "6" : "2";
   };
   useEffect(() => {
-    apply(still ? (clearCenter ? [0.3, 1.25, 2.6] : [0.5, 1.9, 3.4])[index % 3] : offset);
+    apply(still ? (clearCenter ? 0 : [0.5, 1.9, 3.4][index % 3]) : clearCenter ? 0 : offset);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [still]);
   useAnimationFrame(() => {
     if (still) return;
-    apply(offset + clock.current);
+    apply(clearCenter ? clock.current : offset + clock.current);
   });
   return (
     <a
