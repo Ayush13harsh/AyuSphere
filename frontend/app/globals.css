@@ -218,7 +218,7 @@ body > .alert, .workspace > .alert { position: fixed; left: 50%; top: 1rem; tran
 }
 .card h2 { font-size: clamp(1.2rem, 2.2vw, 1.45rem); margin-bottom: 0.35rem; }
 .card h3 { font-size: 1.05rem; }
-.eyebrow { display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 0.65rem; color: var(--accent); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.eyebrow { display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 0.65rem; color: var(--accent); font-size: 0.86rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 .live-dot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; flex: none; }
 .live-dot::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid currentColor; color: var(--accent); animation: ping 1.8s var(--ease) infinite; }
 .live-dot.red { background: var(--danger); }
@@ -245,8 +245,8 @@ details[open] > :not(summary) { animation: unfold 0.45s var(--ease); }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
 /* ---------- Public site ---------- */
-.public-header { position: sticky; top: 0; z-index: 40; padding: 0.9rem 0; transition: padding 0.35s var(--ease), background 0.35s, border-color 0.35s; border-bottom: 1px solid transparent; }
-.public-header.is-scrolled { padding: 0.55rem 0; background: color-mix(in srgb, var(--bg) 97%, transparent); backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%); box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.6); border-bottom-color: var(--line); }
+.public-header { position: sticky; top: 0; z-index: 40; padding: 0.9rem 0; transition: padding 0.35s var(--ease), background 0.15s, border-color 0.15s; border-bottom: 1px solid transparent; }
+.public-header.is-scrolled { padding: 0.55rem 0; background: var(--bg); backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%); box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.6); border-bottom-color: var(--line); }
 .header-inner { width: min(calc(100% - 2.5rem), var(--max)); margin: 0 auto; display: flex; align-items: center; gap: 2rem; }
 .site-links { display: flex; gap: 0.3rem; margin-right: auto; }
 .site-links a { padding: 0.5rem 0.9rem; border-radius: 999px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 0.95rem; transition: color 0.2s, background 0.2s; }
@@ -475,7 +475,7 @@ html { scroll-padding-top: 5.5rem; }
 .record-head h2 { font-size: clamp(1.6rem, 4vw, 2.2rem); }
 .record-head p { color: var(--muted); }
 .blood-field { display: grid; justify-items: center; padding: 0.8rem 1.1rem; border-radius: 18px; background: color-mix(in srgb, var(--danger) 14%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); text-align: center; }
-.blood-field span { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+.blood-field span { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
 .blood-field strong { font-size: 1.6rem; color: var(--danger); }
 .record-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; }
 .record-fields div { padding: 0.9rem; border-radius: 16px; background: var(--field); border: 1px solid var(--line); }
@@ -496,13 +496,13 @@ html { scroll-padding-top: 5.5rem; }
 .ring-track { fill: none; stroke: color-mix(in srgb, var(--ink) 10%, transparent); stroke-width: 9; }
 .ring-fill { fill: none; stroke: #34d399; stroke-width: 9; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(52, 211, 153, 0.6)); }
 .rate-ring b { position: relative; font-size: 1.35rem; line-height: 1; }
-.rate-ring span { position: relative; font-size: 0.72rem !important; }
+.rate-ring span { position: relative; font-size: 0.8rem !important; }
 .chart-bars { display: flex; align-items: flex-end; gap: 6px; height: 190px; padding: 0.8rem 0.8rem 0.4rem; border-radius: 16px; background: repeating-linear-gradient(0deg, transparent 0 37px, color-mix(in srgb, var(--ink) 6%, transparent) 37px 38px), var(--field); border: 1px solid var(--line); }
 .chart-bars.dense { gap: 3px; }
 .chart-bars > div { flex: 1; height: 100%; display: grid; grid-template-rows: 1fr auto; align-items: end; justify-items: center; gap: 0.35rem; min-width: 0; }
 .chart-bars .bar { position: relative; display: block; width: 100%; max-width: 46px; border-radius: 8px 8px 3px 3px; overflow: hidden; background: linear-gradient(180deg, #ff8fa3, #e11d48); box-shadow: 0 10px 24px -14px #e11d48; }
 .chart-bars .bar i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, #6ee7b7, #059669); }
-.chart-bars em { font-style: normal; font-size: 0.72rem; color: var(--muted); height: 1em; white-space: nowrap; }
+.chart-bars em { font-style: normal; font-size: 0.8rem; color: var(--muted); height: 1em; white-space: nowrap; }
 .chart-legend { display: flex; gap: 1.1rem; color: var(--muted); font-size: 0.85rem; }
 .chart-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
 .chart-legend i { width: 10px; height: 10px; border-radius: 3px; }
@@ -747,7 +747,7 @@ html { scroll-padding-top: 5.5rem; }
   border: 1px solid rgba(255, 255, 255, 0.3); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 18px 40px -20px rgba(139, 92, 246, 0.75); }
 .satellite.sat-card:hover .sat-body, .satellite.sat-card:focus-visible .sat-body { transform: rotate(-3deg) translateY(-0.3em) scale(1.06); }
 [data-theme="light"] .sat-orb .sat-body, [data-theme="light"] .sat-card .sat-body { border-color: rgba(255, 255, 255, 0.85); }
-@media (max-width: 640px) { .satellite { font-size: 10px; } }
+@media (max-width: 640px) { .satellite { font-size: 10px; } .sat-label { font-size: max(1.2em, 12px); } }
 
 /* A soft coloured glow behind each satellite. The three pulse slowly and out of
    step, so two or three are lit at any moment, gently. */
@@ -908,7 +908,7 @@ html { scroll-padding-top: 5.5rem; }
 /* Medical ID: a two-sided card that turns over in 3D. */
 .id-stage { display: grid; gap: 1rem; max-width: 800px; perspective: 1800px; }
 .id-flip { display: grid; transform-style: preserve-3d; }
-.id-face { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; max-width: none; }
+.id-face { grid-area: 1 / 1; align-content: start; backface-visibility: hidden; -webkit-backface-visibility: hidden; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; max-width: none; }
 .id-face.back { transform: rotateY(180deg); }
 .id-meter { display: grid; gap: 0.4rem; }
 .id-meter span { height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 10%, transparent); overflow: hidden; }
@@ -1159,10 +1159,23 @@ html { scroll-padding-top: 5.5rem; }
   .app-content { width: calc(100% - 1.5rem); padding-bottom: 6rem; }
   .page-hero { width: calc(100% - 1.5rem); }
 }
+.field-hint { display: block; margin-top: 0.4rem; color: var(--muted); font-size: 0.92rem; line-height: 1.4; }
+/* On phones, people with saved contacts see them before the form. */
+@media (max-width: 860px) { .split.has-contacts > .list-card { order: -1; } }
+/* On phones the page art sits beside the back link instead of above the headline,
+   so each tool starts higher on the screen. */
+@media (max-width: 640px) {
+  .page-hero { padding: 1rem 0 1.2rem; }
+  .page-hero-art { position: absolute; top: 0.35rem; right: 0; width: 84px; order: 0; }
+  .page-hero-art .hero-art { padding: 10px; border-radius: 24px; }
+  .page-hero-art .hero-art svg { width: 46px; }
+  .page-hero h1 { margin-top: 1.3rem; padding-right: 4.6rem; font-size: clamp(2.3rem, 10vw, 2.9rem); }
+  .page-hero .hero-description { font-size: 1.05rem; }
+}
 /* Signed-in pages share the landing page's colours and type; only the page content
    below each opening keeps the roomier signed-in card styles. */
 .app-content.workspace, .help-stack.workspace { min-height: 0; }
-.app-shell .mobile-nav a, .app-shell .mobile-nav button { font-size: 0.74rem; }
+.app-shell .mobile-nav a, .app-shell .mobile-nav button { font-size: 0.8rem; }
 .help-stack { margin-top: 0.4rem; }
 .ready-wait { color: var(--muted); margin: -1rem 0 1.4rem; }
 .ready-step .feature-go { position: relative; z-index: 2; margin-top: 1rem; display: inline-flex; text-decoration: none; }

@@ -12,12 +12,12 @@ import { applyTheme, useTheme } from "./components/useTheme";
 import { API_URL, fetchWithRetry, friendlyMessage, getNetworkErrorMessage } from "./lib/api";
 
 const tools = [
-  { art: "id", icon: "id", tone: "blue", title: "Medical ID", detail: "Allergies, medicines and conditions on a card you can show a clinician in seconds.", path: "/medical-id" },
+  { art: "id", icon: "id", tone: "blue", title: "Medical ID", detail: "Allergies, medicines and conditions on a card you can show a doctor in seconds.", path: "/medical-id" },
   { art: "people", icon: "people", tone: "coral", title: "Trusted contacts", detail: "Keep the right numbers close and choose when to text them your location.", path: "/contacts" },
-  { art: "map", icon: "map", tone: "sky", title: "Hospital map", detail: "Find nearby facilities, get directions and call a listed number before you travel.", path: "/hospitals" },
-  { art: "symptom", icon: "pin", tone: "violet", title: "Symptom checker", detail: "Turn what you feel into a clear visit summary and the right department.", path: "/symptom-checker" },
-  { art: "gauge", icon: "notes", tone: "amber", title: "Measurement review", detail: "Check blood pressure ranges and BMI against trusted references.", path: "/risk-assessment" },
-  { art: "chat", icon: "guide", tone: "sky", title: "Health chat", detail: "Ask how to find care or use your workspace, any time.", path: "/chatbot" },
+  { art: "map", icon: "map", tone: "sky", title: "Hospital map", detail: "Find hospitals near you, get directions and call before you go.", path: "/hospitals" },
+  { art: "symptom", icon: "pin", tone: "violet", title: "Symptom checker", detail: "Tell us how you feel and get a short note for your doctor.", path: "/symptom-checker" },
+  { art: "gauge", icon: "notes", tone: "amber", title: "BP and BMI check", detail: "See what your blood pressure and BMI numbers mean.", path: "/risk-assessment" },
+  { art: "chat", icon: "guide", tone: "sky", title: "Health chat", detail: "Ask how to find care or use the app, any time.", path: "/chatbot" },
 ];
 const steps = [
   ["Save what matters", "Add your blood type, allergies, medicines and the people to call.", "shield"],
@@ -30,7 +30,7 @@ const ticker = [
   { label: "Hospital map", icon: "map", path: "/hospitals" },
   { label: "Location alerts", icon: "alert", path: "/dashboard" },
   { label: "Symptom checker", icon: "symptom", path: "/symptom-checker" },
-  { label: "Visit notes", icon: "notes", path: "/risk-assessment" },
+  { label: "BP and BMI check", icon: "notes", path: "/risk-assessment" },
   { label: "Works on phone and web", icon: "devices", href: "#how" },
   { label: "Dark and light themes", icon: "theme", action: "theme" },
 ];
@@ -482,7 +482,7 @@ function HomeContent() {
                 {!loading && <Icon name="arrow" size={17} />}
               </motion.button>
               {slow && (
-                <p className="field-help" role="status">Waking up the secure service. The first request can take up to a minute.</p>
+                <p className="field-help" role="status">Starting up. The first try can take up to a minute.</p>
               )}
             </form>
             {(authMode === "forgot" || isOtpSent) && (

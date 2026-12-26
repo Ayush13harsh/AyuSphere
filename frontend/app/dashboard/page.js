@@ -15,12 +15,12 @@ import HeartStage from '../components/HeartStage';
 import { useRouter } from 'next/navigation';
 
 const tools = [
-    { art: 'id', tone: 'blue', title: 'Medical ID', detail: 'Allergies, medicines and conditions on a card you can show a clinician in seconds.', path: '/medical-id' },
+    { art: 'id', tone: 'blue', title: 'Medical ID', detail: 'Allergies, medicines and conditions on a card you can show a doctor in seconds.', path: '/medical-id' },
     { art: 'people', tone: 'coral', title: 'Trusted contacts', detail: 'Keep the right numbers close and choose when to text them your location.', path: '/contacts' },
-    { art: 'map', tone: 'sky', title: 'Hospital map', detail: 'Find nearby facilities, get directions and call a listed number before you travel.', path: '/hospitals' },
-    { art: 'symptom', tone: 'violet', title: 'Symptom checker', detail: 'Turn what you feel into a clear visit summary and the right department.', path: '/symptom-checker' },
-    { art: 'gauge', tone: 'amber', title: 'Measurement review', detail: 'Check blood pressure ranges and BMI against trusted references.', path: '/risk-assessment' },
-    { art: 'chat', tone: 'sky', title: 'Health chat', detail: 'Ask how to find care or use your workspace, any time.', path: '/chatbot' },
+    { art: 'map', tone: 'sky', title: 'Hospital map', detail: 'Find hospitals near you, get directions and call before you go.', path: '/hospitals' },
+    { art: 'symptom', tone: 'violet', title: 'Symptom checker', detail: 'Tell us how you feel and get a short note for your doctor.', path: '/symptom-checker' },
+    { art: 'gauge', tone: 'amber', title: 'BP and BMI check', detail: 'See what your blood pressure and BMI numbers mean.', path: '/risk-assessment' },
+    { art: 'chat', tone: 'sky', title: 'Health chat', detail: 'Ask how to find care or use the app, any time.', path: '/chatbot' },
 ];
 const ticker = [
     { label: 'Medical ID', icon: 'id', path: '/medical-id' },
@@ -28,7 +28,7 @@ const ticker = [
     { label: 'Hospital map', icon: 'map', path: '/hospitals' },
     { label: 'Alert history', icon: 'chart', path: '/analytics' },
     { label: 'Symptom checker', icon: 'symptom', path: '/symptom-checker' },
-    { label: 'Visit notes', icon: 'notes', path: '/risk-assessment' },
+    { label: 'BP and BMI check', icon: 'notes', path: '/risk-assessment' },
     { label: 'Health chat', icon: 'chat', path: '/chatbot' },
     { label: 'Dark and light themes', icon: 'theme', action: 'theme' },
 ];
@@ -132,12 +132,12 @@ export default function Dashboard() {
     const heartY = useTransform(heroP, [0, 1], [0, 160]);
     const heartScale = useTransform(heroP, [0, 1], [1, 0.84]);
     const heartTurn = useTransform(heroP, [0, 1], [0, 14]);
-    const copyY = useTransform(heroP, [0, 1], [0, -90]);
-    const copyFade = useTransform(heroP, [0, 0.8], [1, 0.15]);
+    // The copy holds the SOS button and the 112 link, so it moves a little but never fades.
+    const copyY = useTransform(heroP, [0, 1], [0, -40]);
     return <AppLayout title="Care overview">
         <section ref={alertPanel} tabIndex="-1" className="landing-hero app-hero" aria-labelledby="sos-title">
             <div className="hero-inner">
-                <motion.div className="hero-copy" style={reduce ? undefined : { y: copyY, opacity: copyFade }}>
+                <motion.div className="hero-copy" style={reduce ? undefined : { y: copyY }}>
                     <motion.p className="hero-label" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
                         <span className="live-dot" aria-hidden="true" /> {hello}{first ? ', ' + first : ''}
                     </motion.p>

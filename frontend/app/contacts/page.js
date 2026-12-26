@@ -61,7 +61,12 @@ export default function Contacts() {
         setEditingId(c._id);
         setError('');
         setSuccess('');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        // On phones the list sits above the form, so bring the form into view.
+        requestAnimationFrame(() => {
+            const field = document.getElementById('contact-name');
+            field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            field?.focus({ preventScroll: true });
+        });
     };
 
     const cancelEdit = () => {
@@ -87,7 +92,7 @@ export default function Contacts() {
                 {error && <motion.div key="e" className="alert alert-error" role="alert" initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}} exit={{opacity:0}}>{error}</motion.div>}
                 {success && <motion.div key="s" className="alert alert-success" role="status" initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}} exit={{opacity:0}}>{success}</motion.div>}
             </AnimatePresence>
-            <div className="split">
+            <div className={'split' + (contacts.length ? ' has-contacts' : '')}>
                 <motion.div className={'card form-card' + (editingId ? ' is-editing' : '')} layout>
                     <h2>{editingId ? "Update contact" : "Add a trusted contact"}</h2>
                     <p className="muted">They receive your location only when you confirm an alert.</p>
@@ -97,7 +102,7 @@ export default function Contacts() {
                             <input id="contact-name" className="form-control" value={name} onChange={e => setName(e.target.value)} required autoComplete="off" />
                         </div>
                         <div className="form-group">
-                            <label htmlFor="contact-phone">Phone number (India 10 digits, or international with +country code)</label>
+                            <label htmlFor="contact-phone">Phone number</label>
                             <input id="contact-phone"
                                 className="form-control"
                                 type="tel"
@@ -109,7 +114,9 @@ export default function Contacts() {
                                 onChange={e => setPhone(e.target.value.replace(/[ ()-]/g, ''))}
                                 required
                                 placeholder="+country code and number"
+                                aria-describedby="contact-phone-hint"
                             />
+                            <small id="contact-phone-hint" className="field-hint">10 digits for India, or + and the country code for other countries.</small>
                         </div>
                         <div className="form-group">
                             <label htmlFor="contact-relationship">Relationship</label>

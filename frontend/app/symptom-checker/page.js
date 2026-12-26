@@ -28,7 +28,7 @@ export default function SymptomChecker() {
     }
     return <AppLayout title="Symptom checker"><EmergencyCall/>
         <section className="card care-flow"><h2>Describe your symptoms</h2>
-            <p>Build a summary to show a clinician and find a department. This tool cannot diagnose an illness or rule out an emergency.</p>
+            <p>Describe how you feel to get a short note for your doctor and the right department to visit. This is not a diagnosis and cannot rule out an emergency.</p>
             <p>If you have chest pain, severe breathing difficulty or sudden trouble speaking, call emergency services now. <a href="https://www.londonambulance.nhs.uk/our-services/emergency-care/calling-999/" target="_blank" rel="noreferrer">Emergency warning signs</a></p>
             <form className="care-flow" onSubmit={check} onChange={()=>setResult(null)}>
                 <label htmlFor="symptoms">What are you experiencing?</label><textarea id="symptoms" name="symptoms" className="form-control" rows={3} required maxLength={1200} placeholder="Describe the concern in your own words."/>
