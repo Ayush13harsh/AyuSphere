@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import AnimatedIcon from '../components/AnimatedIcon';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import AppLayout from '../components/AppLayout';
 import EmergencyTools from '../components/EmergencyTools';
 import EmergencyCall from '../components/EmergencyCall';
@@ -124,7 +124,22 @@ export default function Dashboard() {
         }
     }
     const ready = contacts?.length > 0 && state !== 'sending';
-    const prepare = () => { if (state !== 'confirm' && ready) { setNotice(''); setState('confirm'); } };
+    const confirmRef = useRef(null);
+    const [pulse, setPulse] = useState(0);
+    const prepare = () => { if (state !== 'confirm' && ready) { setNotice(''); setState('confirm'); setPulse((n) => n + 1); } };
+    // Tapping SOS in the heart opens the confirm step in the text column, which on a phone
+    // sits below the heart, so bring it into view once it appears and focus its first button.
+    // A stable callback, so it runs once when the box appears and not on every render.
+    const showConfirm = useCallback((node) => {
+        confirmRef.current = node;
+        if (!node) return;
+        requestAnimationFrame(() => {
+            const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const r = node.getBoundingClientRect();
+            if (r.top < 70 || r.bottom > window.innerHeight - 110) node.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+            node.querySelector('button')?.focus({ preventScroll: true });
+        });
+    }, []);
     const go = (path) => (e) => { e.preventDefault(); router.push(path); };
     const first = (profile?.name || '').trim().split(/\s+/)[0];
     const reduce = useReducedMotion();
@@ -153,8 +168,8 @@ export default function Dashboard() {
                     </motion.p>
                     {contactError && <p role="alert" className="alert alert-error">{contactError}</p>}
                     <AnimatePresence mode="wait">
-                    {state === 'confirm' ? <motion.div key="confirm" className="confirm-box" initial={{opacity:0, y:10}} animate={{opacity:1, y:0}} exit={{opacity:0, y:-10}}>
-                        <p>Send your location now to {contacts.length} saved contact(s)? Standard messaging charges may apply.</p>
+                    {state === 'confirm' ? <motion.div key="confirm" ref={showConfirm} className="confirm-box" initial={{opacity:0, y:10, scale:0.98}} animate={{opacity:1, y:0, scale:1}} exit={{opacity:0, y:-10}}>
+                        <p>Send your location to {contacts.length === 1 ? 'your 1 saved contact' : `your ${contacts.length} saved contacts`} now? Normal text message charges may apply.</p>
                         <div className="care-actions"><button className="btn btn-danger" onClick={sendAlert}>Confirm and send</button><button className="btn btn-outline" onClick={() => setState('idle')}>Cancel</button></div></motion.div> :
                         contacts?.length ? <motion.div key="actions" className="hero-actions" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.85 }}>
                             <button type="button" className="btn btn-glow" onClick={prepare} disabled={!ready}>{state === 'sending' ? 'Sending…' : 'Send an SOS alert'} <Icon name="arrow" size={18} /></button>
@@ -168,7 +183,7 @@ export default function Dashboard() {
                         {dialablePhone(c.phone) ? <a href={'tel:' + dialablePhone(c.phone)} title={'Call ' + c.name}><span className="avatar">{initials(c.name)}</span><span className="avatar-name">{c.name}</span><small>{c.phone}</small></a>
                             : <span><span className="avatar">{initials(c.name)}</span><span className="avatar-name">{c.name}</span><small>{c.phone}</small></span>}
                     </motion.li>)}</ul>}
-                    <motion.a href="tel:112" className="hero-sos" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.05 }}>
+                    <motion.a href="tel:112" className="hero-sos" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }}>
                         <span className="sos-ring" aria-hidden="true"><Icon name="call" size={16} /></span>
                         <span><strong>Emergency? Call 112</strong><small>Ambulance 108 where available · India</small></span>
                     </motion.a>
@@ -187,6 +202,7 @@ export default function Dashboard() {
                             onClick={prepare}
                             aria-label={state === 'sending' ? 'Sending your alert' : contacts?.length ? 'SOS: prepare a contact alert' : 'SOS: add contacts first'}
                         >
+                            {pulse > 0 && <span key={pulse} className="sos-wave" aria-hidden="true" />}
                             <span className="sos-beat" aria-hidden="true"><Icon name="pulse" size={24} /></span>
                             <strong>{state === 'sending' ? '…' : 'SOS'}</strong>
                             <small>{state === 'sending' ? 'Sending' : contacts === null ? 'Loading' : contacts.length ? 'Tap to alert' : 'Add contacts'}</small>
